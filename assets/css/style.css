@@ -24,22 +24,25 @@ font-family: "Bookman Old Style", "URW Bookman", "Bookman", Georgia, serif;
 
 /* navbar and logo */
 
-.navbar {
-  max-width: var(--nav-max-width);
-  margin-left: auto;
-  margin-right: auto;
-}
-
 .logo {
-    max-height: 100px;
+    max-height: 120px;
     width: auto;
     display: block;
+    margin-bottom: 0px;
 }
 
 .main-nav {
   background-image: url(../images/background-image.jpg);
   background-repeat: repeat; 
   border-bottom: 2px solid var(--color-text)
+}
+
+.main-nav .container-fluid {
+  max-width: var(--nav-max-width);  
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
 }
 
 .navbar-nav .nav-link {
