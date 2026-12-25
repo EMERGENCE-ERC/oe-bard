@@ -9,10 +9,21 @@
 * {
   margin: 0;
   padding: 0;
+  background-image: url("./assets/images/background-image.jpg");
+  background-repeat: repeat;
 }
 
 .logo {
     max-height: 100px;
     width: auto;
+}
+
+.body {
+padding-top: var(--body-top-padding);
+max-width: var(--max-width);
+}
+
+.navbar {
+  max-width: var(--nav-max-width)
 }
 
