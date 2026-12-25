@@ -1,6 +1,7 @@
 :root {
   --color-bg:          #DFDACB;   
   --color-text:        #2C1A0E;   
+  --color-brown:       #6E4836;
   --max-width:         1280px;
   --nav-max-width:     1200px;
   --site-body-top-padding: 120px;
@@ -21,6 +22,8 @@ background-color: var(--color-bg);
 font-family: "Bookman Old Style", "URW Bookman", "Bookman", Georgia, serif;
 }
 
+/* navbar and logo */
+
 .navbar {
   max-width: var(--nav-max-width);
   margin-left: auto;
@@ -30,4 +33,24 @@ font-family: "Bookman Old Style", "URW Bookman", "Bookman", Georgia, serif;
 .logo {
     max-height: 100px;
     width: auto;
+    display: block;
+}
+
+.main-nav {
+  background-image: url(../images/background-image.jpg);
+  background-repeat: repeat; 
+  border-bottom: 2px solid var(--color-text)
+}
+
+.navbar-nav .nav-link {
+  color: var(--color-text);          
+  font-size: 1.15rem;
+  font-weight: 500;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+.navbar-nav .nav-link:hover,
+.navbar-nav .nav-link:focus {
+  color: var(--color-brown)  
 }
