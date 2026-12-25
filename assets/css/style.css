@@ -4,7 +4,7 @@
   --color-brown:       #A4513B;
   --max-width:         1280px;
   --nav-max-width:     1200px;
-  --site-body-top-padding: 150px;
+  --site-body-top-padding: 350px;
 }
 
 * {
@@ -28,22 +28,22 @@ font-family: "Bookman Old Style", "URW Bookman", "Bookman", Georgia, serif;
     max-height: 130px;
     width: auto;
     display: block;
-    margin-bottom: -2px;
+    margin-bottom: 0px;
 }
 
 .main-nav {
   background-image: url(../images/background-image.jpg);
   background-repeat: repeat; 
-  border-bottom: 2px solid var(--color-text)
+  border-bottom: 2px solid var(--color-text);
 }
 
 .main-nav .nav-bar {
-  margin-bottom: 0px;
+  padding-top: 0.35rem;
+  padding-bottom: 0 !important;  
 }
 
 .navbar-brand {
-  padding-top: 0;
-  padding-bottom: 0;
+  padding: 0 !important;
   margin: 0;
 }
 
@@ -57,13 +57,13 @@ font-family: "Bookman Old Style", "URW Bookman", "Bookman", Georgia, serif;
 
 .navbar-nav .nav-link {
   color: var(--color-text);          
-  font-size: 1.15rem;
+  font-size: 1.5rem;
   font-weight: 500;
-  padding-left: 1rem;
-  padding-right: 1rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
 }
 
 .navbar-nav .nav-link:hover,
 .navbar-nav .nav-link:focus {
-  color: var(--color-brown)  
+  color: var(--color-brown);  
 }
