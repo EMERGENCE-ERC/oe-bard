@@ -19,7 +19,7 @@ padding-top: var(--site-body-top-padding);
 max-width: var(--max-width);
 margin-left: auto;
 margin-right: auto;
-background-image: url("../assets/images/background-image.jpg");
+background-image: url("../images/background-image.jpg");
 background-repeat: repeat;
 }
 
@@ -30,6 +30,6 @@ background-repeat: repeat;
 }
 
 .logo {
-    max-height: 90px;
+    max-height: 100px;
     width: auto;
 }

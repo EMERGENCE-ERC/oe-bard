@@ -26,7 +26,7 @@ const applyNavbarOffset = () => {
     const navHeight = Math.ceil(nav.getBoundingClientRect().height) || 120;
     document.documentElement.style.setProperty(
       '--site-body-top-padding',
-      `${navHeight + 16}px`         
+      `${navHeight + 10}px`         
     );
     document.body.classList.add('navbar-loaded');
   };
