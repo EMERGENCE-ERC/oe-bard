@@ -28,7 +28,7 @@ font-family: "Bookman Old Style", "URW Bookman", "Bookman", Georgia, serif;
     max-height: 130px;
     width: auto;
     display: block;
-    margin-bottom: -5px;
+    margin-bottom: -7px;
 }
 
 .main-nav {
@@ -66,4 +66,11 @@ font-family: "Bookman Old Style", "URW Bookman", "Bookman", Georgia, serif;
 .navbar-nav .nav-link:hover,
 .navbar-nav .nav-link:focus {
   color: var(--color-brown);  
+}
+
+.navbar-toggler {
+  border: 2px solid var(--color-text);    
+  border-radius: 6px;
+  padding: 0.35rem 0.55rem;
+  background-color: var(--color-bg)
 }
