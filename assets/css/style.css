@@ -24,6 +24,11 @@ font-family: "Bookman Old Style", "URW Bookman", "Bookman", Georgia, serif;
 
 h1 {
   margin-top: 2rem;
+  text-align: center;
+}
+
+header {
+  max-width: var(--nav-max-width);
 }
 
 /* navbar and logo */
@@ -72,9 +77,15 @@ h1 {
   color: var(--color-brown);  
 }
 
+/* Extra navbar styles for when the thing collapses */
+
 .navbar-toggler {
   border: 2px solid var(--color-text);    
   border-radius: 6px;
   padding: 0.35rem 0.55rem;
   background-color: var(--color-bg)
+}
+
+.navbar-collapse .navbar-nav .nav-item:first-child {
+  margin-top: 1.25rem;
 }
