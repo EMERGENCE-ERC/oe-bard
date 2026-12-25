@@ -1,0 +1,17 @@
+:root {
+  --color-bg:          #F5E8C7;   
+  --color-text:        #2C1A0E;   
+  --max-width:         1280px;
+  --nav-max-width:     1200px;
+  --body-top-padding:  100px;     
+}
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
+.logo {
+    max-height: 100px;
+    width: auto;
+}
