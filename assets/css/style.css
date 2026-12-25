@@ -31,6 +31,15 @@ header {
   max-width: var(--nav-max-width);
 }
 
+.small-print {
+  font-size: 0.5rem;
+  font-style: italic;
+}
+
+.small-print a {
+  color: var(--color-text);
+}
+
 /* navbar and logo */
 
 .logo {
