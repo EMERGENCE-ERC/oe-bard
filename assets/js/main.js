@@ -22,12 +22,29 @@ const applyNavbarOffset = () => {
   const nav = document.querySelector('.main-nav');
   if (!nav) return;
 
-  const navHeight = nav.offsetHeight || 120;
-  document.documentElement.style.setProperty('--site-body-top-padding', `${navHeight + 12}px`);
-  document.body.classList.add('navbar-loaded');
+  const updatePadding = () => {
+    const navHeight = Math.ceil(nav.getBoundingClientRect().height) || 120;
+    document.documentElement.style.setProperty(
+      '--site-body-top-padding',
+      `${navHeight + 16}px`         
+    );
+    document.body.classList.add('navbar-loaded');
+  };
+
+  const logo = nav.querySelector('img.logo');
+  if (logo && !logo.complete) {
+    logo.addEventListener('load', updatePadding);
+    logo.addEventListener('error', updatePadding); 
+  } else {
+    updatePadding();
+  }
+
+  window.addEventListener('resize', updatePadding);
 };
 
 loadSection('navbar-placeholder', './assets/sections/navbar.html', applyNavbarOffset);
 
 /* === FOOTER INSERTION === */
 loadSection('footer-placeholder', './assets/sections/footer.html');
+
+
