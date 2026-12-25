@@ -3,14 +3,12 @@
   --color-text:        #2C1A0E;   
   --max-width:         1280px;
   --nav-max-width:     1200px;
-  --body-top-padding:  100px;     
+  --body-top-padding:  150px;     
 }
 
 * {
   margin: 0;
   padding: 0;
-  background-image: url("./assets/images/background-image.jpg");
-  background-repeat: repeat;
 }
 
 .logo {
@@ -21,9 +19,15 @@
 .body {
 padding-top: var(--body-top-padding);
 max-width: var(--max-width);
+margin-left: auto;
+margin-right: auto;
+background-image: url("./assets/images/background-image.jpg");
+background-repeat: repeat;
 }
 
 .navbar {
   max-width: var(--nav-max-width)
+  margin-left: auto;
+  margin-right: auto;
 }
 
