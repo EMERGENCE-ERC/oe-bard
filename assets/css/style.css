@@ -20,7 +20,6 @@ margin-left: auto;
 margin-right: auto;
 background-color: var(--color-bg);
 font-family: "Bookman Old Style", "URW Bookman", "Bookman", Georgia, serif;
-min-height: 700px;
 }
 
 h1 {
@@ -30,13 +29,26 @@ h1 {
 
 header {
   max-width: var(--nav-max-width);
+  border-bottom: 1px solid var(--color-brown)
+}
+
+.tagline {
+  font-size: 1.1rem;
+  text-align: center;
+  max-width: 800px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+main {
+  min-height: 400px;
 }
 
 /* footer styles */
 
 footer {
   border-top: 2px solid var(--color-text);
-  max-width: 100%;
+  max-width: 100% !important;
 }
 
 .small-print {
