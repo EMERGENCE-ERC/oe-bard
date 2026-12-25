@@ -4,7 +4,7 @@
   --color-brown:       #A4513B;
   --max-width:         1280px;
   --nav-max-width:     1200px;
-  --site-body-top-padding: 350px;
+  --site-body-top-padding: 150px;
 }
 
 * {
@@ -28,7 +28,7 @@ font-family: "Bookman Old Style", "URW Bookman", "Bookman", Georgia, serif;
     max-height: 130px;
     width: auto;
     display: block;
-    margin-bottom: 0px;
+    margin-bottom: -5px;
 }
 
 .main-nav {
@@ -57,10 +57,10 @@ font-family: "Bookman Old Style", "URW Bookman", "Bookman", Georgia, serif;
 
 .navbar-nav .nav-link {
   color: var(--color-text);          
-  font-size: 1.5rem;
+  font-size: 1.2rem;
   font-weight: 500;
-  padding-left: 1.5rem;
-  padding-right: 1.5rem;
+  padding-left: 1.2rem;
+  padding-right: 1.2rem;
 }
 
 .navbar-nav .nav-link:hover,
