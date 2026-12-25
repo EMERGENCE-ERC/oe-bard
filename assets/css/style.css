@@ -86,6 +86,8 @@ header {
   background-color: var(--color-bg)
 }
 
-.navbar-collapse .navbar-nav .nav-item:first-child {
-  margin-top: 1.25rem;
+@media (max-width: 991.98px) {
+  .navbar-nav .nav-item:first-child {
+    margin-top: 1.25rem;
+  }
 }
