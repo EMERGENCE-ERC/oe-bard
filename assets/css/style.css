@@ -274,3 +274,12 @@ button:disabled:not(.current) {
   outline: 3px solid var(--color-brown); 
   outline-offset: 2px; 
 }
+
+.filter-actions {
+  margin-top: 1rem;
+  text-align: center;
+}
+
+.filter-actions button {
+  cursor: pointer;
+}

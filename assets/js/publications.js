@@ -1,16 +1,3 @@
-/*
- * explorer-filters.js
- *
- * Keeps one shared filter state and displays active filters in the ribbon.
- * No CSV files or external libraries are needed.
- *
- * This file expects the element IDs from the first version of explore.html.
- * Later scripts can use:
- *   window.ExplorerFilters.getState()
- * and listen for:
- *   document.addEventListener('filters:change', event => { ... })
- */
-
 (() => {
   'use strict';
 
@@ -57,14 +44,18 @@
       return state;
     }
 
-    function displayValue(definition, value) {
-      const control = controls[definition.key];
-      if (control instanceof HTMLSelectElement) {
-        const selectedOption = control.selectedOptions[0];
-        return selectedOption ? selectedOption.textContent.trim() : value;
-      }
-      return value;
-    }
+  function displayValue(definition, value) {
+  const control = controls[definition.key];
+
+  if (control instanceof HTMLSelectElement) {
+    const option = Array.from(control.options).find(
+      option => option.value === value
+    );
+    return option ? option.textContent.trim() : value;
+  }
+
+  return value;
+}
 
     function renderRibbon() {
       const active = filterDefinitions.filter(definition => filterState[definition.key] !== '');
@@ -87,8 +78,8 @@
         removeButton.addEventListener('click', () => {
           const control = controls[definition.key];
           control.value = '';
-          updateFilters();
-          control.focus();
+            applyState({ ...filterState, [definition.key]: '' });
+            control.focus();
         });
         ribbon.append(removeButton);
       }
@@ -108,8 +99,11 @@
     }
 
     function updateFilters() {
-      const nextState = readFilterState();
-      const serialised = JSON.stringify(nextState);
+     applyState(readFilterState());
+    }
+
+    function applyState(nextState) {
+     const serialised = JSON.stringify(nextState);
       // Some controls emit both input and change; only publish a real change once.
       if (serialised === previousState) return;
 
@@ -130,11 +124,16 @@
       }
     };
 
-    for (const definition of filterDefinitions) {
-      const control = controls[definition.key];
-      control.addEventListener('input', updateFilters);
-      control.addEventListener('change', updateFilters);
+
+
+    const applyButton = document.getElementById('apply-filters');
+
+    if (!applyButton) {
+    console.error('Filter setup could not find the Apply filters button.');
+    return;
     }
+
+    applyButton.addEventListener('click', updateFilters);
 
     // Read initial values, including values a browser may restore on refresh.
     updateFilters();
