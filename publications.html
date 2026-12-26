@@ -26,15 +26,15 @@
      
  <div class="filter-grid">
         <fieldset class="field">
-          <legend>Publication date</legend>
+          <legend id="publication-date">Publication date</legend>
           <div class="date-fields">
             <div>
-              <label for="date-from">From year</label>
-              <input id="date-from" name="date-from" type="number" inputmode="numeric" placeholder="e.g., 1786">
+              <label for="date-from">From</label>
+              <input id="date-from" name="date-from" type="number" inputmode="numeric" placeholder="1786">
             </div>
             <div>
-              <label for="date-to">To year</label>
-              <input id="date-to" name="date-to" type="number" inputmode="numeric" placeholder="e.g., 1914">
+              <label for="date-to">To</label>
+              <input id="date-to" name="date-to" type="number" inputmode="numeric" placeholder="1914">
             </div>
           </div>
         </fieldset>
@@ -75,7 +75,7 @@
       </div>
 
       <details>
-        <summary>Additional filters</summary>
+        <summary>Expand for additional filters</summary>
         <p class="note">These are examples; we can adjust them when the export fields are known.</p>
         <div class="filter-grid">
           <div class="field">
@@ -97,6 +97,10 @@
     </section>
 
     <div class="filter-ribbon" id="filter-ribbon" hidden aria-label="Active filters"></div>
+
+    <p class="results-summary" id="results-summary" role="status" aria-live="polite">
+      Matching publications: — · With mappable locations: —
+    </p>
 
     <div class="view-buttons" aria-label="Result views">
       <button type="button" class="current" aria-current="true">List</button>
