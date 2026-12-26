@@ -30,6 +30,10 @@ h1 {
   text-align: center;
 }
 
+h2 {
+  text-align: center;
+}
+
 header {
   max-width: var(--nav-max-width);
   border-bottom: 1px solid var(--color-brown);
@@ -145,11 +149,9 @@ footer {
 
 .filter-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
   gap: 1rem;
 }
-
-
 
 .field label { 
  display: block; 
@@ -159,11 +161,12 @@ footer {
 
 .field input, .field select {
   width: 100%;
+  height: 1.5rem;
   padding: 0.5rem;
   background: #fff;
   border: 1px solid var(--color-text);
   border-radius: 5px;
-  }
+}
 
 fieldset { 
   padding: 0; 
@@ -172,23 +175,34 @@ fieldset {
 }
 
 legend { 
+  font-size: inherit;
+  float: none;
   font-weight: 600; 
   margin-bottom: 0.35rem; 
 }
 
-.date-fields { 
-  display: inline-block; 
-  0.5rem; 
+.date-fields {
+  display: flex;
+  gap: 0.5rem;
 }
 
-.date-fields > div { 
-  flex: 1; 
-  min-width: 0; 
+.date-fields > div {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 1;
+  min-width: 0;
 }
 
-.date-fields label { 
-  font-weight: 400; 
-  font-size: 0.9rem; 
+.date-fields label {
+  margin-bottom: 0;
+  font-weight: 400;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.date-fields input {
+  min-width: 0;
 }
 
 details { 
@@ -199,6 +213,7 @@ summary {
   cursor: pointer; 
   color: var(--color-blue); 
   font-weight: 600; 
+  text-align: center;
 }
 
 details .filter-grid { 
