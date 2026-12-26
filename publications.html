@@ -16,11 +16,101 @@
 
   <main>
 
-  <header><h1>This is the publications page</h1>
-  <p class="tagline">Here you will find more information about OE-BaRD publications</p>  </header>
+  <header><h1>Publications</h1>
+  <p class="tagline">Here you can explore publications linked to Old English scholarship in the long 19th century.</p></header>
 
   </main>
 
+   <section class="filter-box" aria-labelledby="filters-heading">
+      <h2 id="filters-heading">Filters</h2>
+     
+ <div class="filter-grid">
+        <fieldset class="field">
+          <legend>Publication date</legend>
+          <div class="date-fields">
+            <div>
+              <label for="date-from">From year</label>
+              <input id="date-from" name="date-from" type="number" inputmode="numeric" placeholder="e.g., 1786">
+            </div>
+            <div>
+              <label for="date-to">To year</label>
+              <input id="date-to" name="date-to" type="number" inputmode="numeric" placeholder="e.g., 1914">
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="individual">Individual</label>
+          <input id="individual" name="individual" type="search" placeholder="Search by name">
+        </div>
+
+        <div class="field">
+        <label for="language">Language</label>
+        <input id="language" name="language" type="search" placeholder="Enter a language">
+        </div>
+   
+        <div class="field">
+          <label for="format">Publication format</label>
+          <select id="format" name="format">
+            <option value="">All formats</option>
+            <option value="book">Book</option>
+            <option value="pamphlet">Pamphlet</option>
+            <option value="note-in-periodical">Note in Periodical</option>
+            <option value="chapter-in-book">Chapter in Book</option>
+            <option value="article-in-periodical">Article in Periodical</option>
+            <option value="dissertation">Dissertation</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="subject">Subject</label>
+          <input id="subject" name="subject" type="search" placeholder="Enter a subject">
+        </div>
+
+        <div class="field">
+          <label for="periodical">Periodical</label>
+          <input id="periodical" name="periodical" type="search" placeholder="Enter a periodical title">
+        </div>
+      </div>
+
+      <details>
+        <summary>Additional filters</summary>
+        <p class="note">These are examples; we can adjust them when the export fields are known.</p>
+        <div class="filter-grid">
+          <div class="field">
+            <label for="role">Individual's role</label>
+            <select id="role" name="role">
+              <option value="">All roles</option>
+              <option value="author">Author</option>
+              <option value="editor">Editor</option>
+              <option value="translator">Translator</option>
+              <option value="contributor">Contributor</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="publication-place">Publication place</label>
+            <input id="publication-place" name="publication-place" type="search" placeholder="Enter a place">
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <div class="filter-ribbon" id="filter-ribbon" hidden aria-label="Active filters"></div>
+
+    <div class="view-buttons" aria-label="Result views">
+      <button type="button" class="current" aria-current="true">List</button>
+      <button type="button" disabled>Map</button>
+      <button type="button" disabled>Dashboard</button>
+    </div>
+
+    <section class="results-panel" aria-labelledby="results-heading">
+      <h2 id="results-heading">Publication list</h2>
+      <p>Publication results will appear here once the data and filtering are connected.</p>
+    </section>
+  
+  </section>
+  
   <div id="footer-placeholder"></div>
  
   <script src="./assets/js/main.js"></script>
