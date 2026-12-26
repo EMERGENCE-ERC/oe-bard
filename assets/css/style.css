@@ -1,5 +1,6 @@
 :root {
   --color-bg:          #DFDACB;   
+  --color-sup-bg:      #E5E1D5; 
   --color-text:        #2C1A0E;   
   --color-brown:       #A4513B;
   --max-width:         1280px;
@@ -129,4 +130,126 @@ footer {
   .navbar-nav .nav-item:first-child {
     margin-top: 1.25rem;
   }
+}
+
+/* Filter-box styles */
+ 
+.filter-box, .results-panel {
+ background: var(--color-sup-bg);
+ border: 2px solid var(--color-brown);
+ border-radius: 5vw;
+ padding: 1.25rem;
+}
+
+.filter-box h2, .results-panel h2 { 
+  margin-top: 0; 
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1rem;
+}
+
+.field label { 
+ display: block; 
+ font-weight: 600; 
+ margin-bottom: 0.35rem; 
+}
+
+.field input, .field select {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  padding: 0.5rem;
+  background: #fff;
+  border: 1px solid var(--color-text);
+  border-radius: 4px;
+  }
+
+fieldset { 
+  padding: 0; 
+  margin: 0; 
+  border: 0; }
+
+legend { f
+  ont-weight: 600; 
+  margin-bottom: 0.35rem; 
+}
+
+.date-fields { 
+  display: flex; 
+  : 0.5rem; 
+}
+
+.date-fields > div { 
+  flex: 1; 
+  min-width: 0; 
+}
+
+.date-fields label { 
+  font-weight: 400; 
+  font-size: 0.9rem; 
+}
+
+details { 
+  margin-top: 1rem; 
+}
+
+summary { 
+  cursor: pointer; 
+  color: #174f81; 
+  font-weight: 600; 
+}
+
+details .filter-grid { 
+  margin-top: 1rem; 
+}
+
+.note { 
+  color: var(--color-text);
+  font-size: 0.9rem; 
+}
+
+.filter-ribbon {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-brown);
+  border-radius: 6px;
+}
+
+.filter-ribbon[hidden] { 
+  display: none; 
+}
+
+.view-buttons { 
+  display: flex; 
+  gap: 0.5rem; 
+  margin: 1.5rem 0 0.75rem; 
+  flex-wrap: wrap; 
+}
+
+button {
+      font: inherit;
+      padding: 0.55rem 1rem;
+      border: 1px solid #8b9aa8;
+      border-radius: 5px;
+      background: #fff;
+      color: #252b31;
+}
+
+button.current { 
+  color: #fff; 
+  background: #174f81; 
+  border-color: #174f81; 
+}
+
+button:disabled:not(.current) { 
+  color: #5f6973; 
+  background: #edf0f2; 
+}
+
+:focus-visible { 
+  outline: 3px solid var(--color-brown); 
+  outline-offset: 2px; 
 }
