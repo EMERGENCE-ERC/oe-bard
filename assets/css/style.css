@@ -259,7 +259,7 @@ button {
       color: #252b31;
 }
 
-button.current { 
+button.current, button.filter-clear-all, button#apply-filters { 
   color: #fff; 
   background: var(--color-blue); 
   border-color: var(--color-blue); 

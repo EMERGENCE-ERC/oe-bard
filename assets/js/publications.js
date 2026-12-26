@@ -57,46 +57,95 @@
   return value;
 }
 
-    function renderRibbon() {
-      const active = filterDefinitions.filter(definition => filterState[definition.key] !== '');
-      ribbon.replaceChildren();
-      ribbon.hidden = active.length === 0;
-      if (active.length === 0) return;
+ function renderRibbon() {
+  const active = filterDefinitions.filter(
+    definition => filterState[definition.key] !== ''
+  );
 
-      const heading = document.createElement('span');
-      heading.className = 'filter-ribbon-label';
-      heading.textContent = 'Active filters: ';
-      ribbon.append(heading);
+  ribbon.replaceChildren();
+  ribbon.hidden = active.length === 0;
+  if (active.length === 0) return;
 
-      for (const definition of active) {
-        const label = `${definition.label}: ${displayValue(definition, filterState[definition.key])}`;
-        const removeButton = document.createElement('button');
-        removeButton.type = 'button';
-        removeButton.className = 'filter-chip';
-        removeButton.textContent = `${label} ×`;
-        removeButton.setAttribute('aria-label', `Remove filter ${label}`);
-        removeButton.addEventListener('click', () => {
-          const control = controls[definition.key];
-          control.value = '';
-            applyState({ ...filterState, [definition.key]: '' });
-            control.focus();
-        });
-        ribbon.append(removeButton);
-      }
+  const heading = document.createElement('span');
+  heading.className = 'filter-ribbon-label';
+  heading.textContent = 'Active filters: ';
+  ribbon.append(heading);
 
-      const clearButton = document.createElement('button');
-      clearButton.type = 'button';
-      clearButton.className = 'filter-clear-all';
-      clearButton.textContent = 'Clear all';
-      clearButton.addEventListener('click', () => {
-        for (const definition of filterDefinitions) {
-          controls[definition.key].value = '';
-        }
-        updateFilters();
-        controls[filterDefinitions[0].key].focus();
+  // Show both year fields as one date button.
+  if (filterState.dateFrom !== '' || filterState.dateTo !== '') {
+    const from = filterState.dateFrom || '1786';
+    const to = filterState.dateTo || '1914';
+    const label = `Date: ${from}–${to}`;
+
+    const dateButton = document.createElement('button');
+    dateButton.type = 'button';
+    dateButton.className = 'filter-chip';
+    dateButton.textContent = `${label} ×`;
+    dateButton.setAttribute('aria-label', `Remove filter ${label}`);
+
+    dateButton.addEventListener('click', () => {
+      controls.dateFrom.value = '';
+      controls.dateTo.value = '';
+      controls.dateFrom.setCustomValidity('');
+      controls.dateTo.setCustomValidity('');
+
+      applyState({
+        ...filterState,
+        dateFrom: '',
+        dateTo: ''
       });
-      ribbon.append(clearButton);
+
+      controls.dateFrom.focus();
+    });
+
+    ribbon.append(dateButton);
+  }
+
+  // Show all other active filters as individual buttons.
+  for (const definition of active) {
+    if (definition.key === 'dateFrom' || definition.key === 'dateTo') {
+      continue;
     }
+
+    const label = `${definition.label}: ${displayValue(
+      definition,
+      filterState[definition.key]
+    )}`;
+
+    const removeButton = document.createElement('button');
+    removeButton.type = 'button';
+    removeButton.className = 'filter-chip';
+    removeButton.textContent = `${label} ×`;
+    removeButton.setAttribute('aria-label', `Remove filter ${label}`);
+
+    removeButton.addEventListener('click', () => {
+      const control = controls[definition.key];
+      control.value = '';
+      applyState({ ...filterState, [definition.key]: '' });
+      control.focus();
+    });
+
+    ribbon.append(removeButton);
+  }
+
+  const clearButton = document.createElement('button');
+  clearButton.type = 'button';
+  clearButton.className = 'filter-clear-all';
+  clearButton.textContent = 'Clear all';
+
+  clearButton.addEventListener('click', () => {
+    for (const definition of filterDefinitions) {
+      controls[definition.key].value = '';
+    }
+
+    controls.dateFrom.setCustomValidity('');
+    controls.dateTo.setCustomValidity('');
+    updateFilters();
+    controls.dateFrom.focus();
+  });
+
+  ribbon.append(clearButton);
+}
 
     function updateFilters() {
      applyState(readFilterState());
@@ -133,7 +182,36 @@
     return;
     }
 
-    applyButton.addEventListener('click', updateFilters);
+// Remove an old date-order error when either date is edited.
+controls.dateFrom.addEventListener('input', () => {
+  controls.dateFrom.setCustomValidity('');
+});
+
+controls.dateTo.addEventListener('input', () => {
+  controls.dateFrom.setCustomValidity('');
+});
+
+applyButton.addEventListener('click', () => {
+  const from = controls.dateFrom;
+  const to = controls.dateTo;
+
+  // Clear any previous date-order error before checking again.
+  from.setCustomValidity('');
+
+  // Check the HTML min, max and whole-number requirements.
+  if (!from.reportValidity()) return;
+  if (!to.reportValidity()) return;
+
+  // Check that the start year is not later than the end year.
+  if (from.value !== '' && to.value !== '' &&
+      Number(from.value) > Number(to.value)) {
+    from.setCustomValidity('The From year must not be later than the To year.');
+    from.reportValidity();
+    return;
+  }
+
+  updateFilters();
+});
 
     // Read initial values, including values a browser may restore on refresh.
     updateFilters();
