@@ -39,7 +39,13 @@
       const state = {};
       for (const definition of filterDefinitions) {
         // Values are strings for now, including years. Empty means no filter.
-        state[definition.key] = controls[definition.key].value.trim();
+          if (definition.key === 'format') {
+            state.format = Array.from(
+            controls.format.querySelectorAll('input[type="checkbox"]:checked')
+            ).map(checkbox => checkbox.value);
+    } else {
+            state[definition.key] = controls[definition.key].value.trim();
+            }
       }
       return state;
     }
@@ -58,9 +64,9 @@
 }
 
  function renderRibbon() {
-  const active = filterDefinitions.filter(
-    definition => filterState[definition.key] !== ''
-  );
+ const active = filterDefinitions.filter(
+  definition => filterState[definition.key].length > 0
+);
 
   ribbon.replaceChildren();
   ribbon.hidden = active.length === 0;
@@ -106,7 +112,40 @@
     if (definition.key === 'dateFrom' || definition.key === 'dateTo') {
       continue;
     }
+    if (definition.key === 'format') {
+  for (const value of filterState.format) {
+    const checkbox = Array.from(
+      controls.format.querySelectorAll('input[type="checkbox"]')
+    ).find(input => input.value === value);
 
+    const formatName = checkbox
+      ? checkbox.closest('label').textContent.trim()
+      : value;
+
+    const label = `Format: ${formatName}`;
+    const removeButton = document.createElement('button');
+    removeButton.type = 'button';
+    removeButton.className = 'filter-chip';
+    removeButton.textContent = `${label} ×`;
+    removeButton.setAttribute('aria-label', `Remove filter ${label}`);
+
+    removeButton.addEventListener('click', () => {
+      if (checkbox) checkbox.checked = false;
+      updateFormatButton();
+
+      applyState({
+        ...filterState,
+        format: filterState.format.filter(format => format !== value)
+      });
+
+      document.getElementById('format-toggle').focus();
+    });
+
+    ribbon.append(removeButton);
+  }
+
+  continue;
+}
     const label = `${definition.label}: ${displayValue(
       definition,
       filterState[definition.key]
@@ -134,9 +173,19 @@
   clearButton.textContent = 'Clear all';
 
   clearButton.addEventListener('click', () => {
-    for (const definition of filterDefinitions) {
-      controls[definition.key].value = '';
-    }
+for (const definition of filterDefinitions) {
+  if (definition.key === 'format') {
+    controls.format
+      .querySelectorAll('input[type="checkbox"]')
+      .forEach(checkbox => {
+        checkbox.checked = false;
+      });
+  } else {
+    controls[definition.key].value = '';
+  }
+}
+
+updateFormatButton();
 
     controls.dateFrom.setCustomValidity('');
     controls.dateTo.setCustomValidity('');
@@ -151,25 +200,32 @@
      applyState(readFilterState());
     }
 
+    function copyState(state) {
+        return {
+         ...state,
+        format: [...state.format]
+        };
+    }
+
     function applyState(nextState) {
      const serialised = JSON.stringify(nextState);
       // Some controls emit both input and change; only publish a real change once.
       if (serialised === previousState) return;
 
-      filterState = nextState;
+      filterState = copyState(nextState);
       previousState = serialised;
       renderRibbon();
 
       // Send a separate snapshot so listeners cannot modify the shared state.
       document.dispatchEvent(new CustomEvent('filters:change', {
-        detail: { ...filterState }
+       detail: copyState(filterState)
       }));
     }
 
     window.ExplorerFilters = {
       // Consumers receive a copy, not the shared object itself.
       getState() {
-        return { ...filterState };
+       return copyState(filterState);
       }
     };
 
@@ -212,6 +268,52 @@ applyButton.addEventListener('click', () => {
 
   updateFilters();
 });
+
+const formatToggle = document.getElementById('format-toggle');
+const formatOptions = document.getElementById('format-options');
+
+function updateFormatButton() {
+  const count = controls.format.querySelectorAll(
+    'input[type="checkbox"]:checked'
+  ).length;
+
+  if (count === 0) {
+    formatToggle.textContent = 'All formats';
+  } else if (count === 1) {
+    formatToggle.textContent = '1 format selected';
+  } else {
+    formatToggle.textContent = `${count} formats selected`;
+  }
+}
+
+function setFormatOpen(open) {
+  formatOptions.hidden = !open;
+  formatToggle.setAttribute('aria-expanded', String(open));
+}
+
+formatToggle.addEventListener('click', () => {
+  setFormatOpen(formatOptions.hidden);
+});
+
+formatOptions.addEventListener('change', updateFormatButton);
+
+// Close when clicking elsewhere on the page.
+document.addEventListener('click', event => {
+  if (!controls.format.contains(event.target)) {
+    setFormatOpen(false);
+  }
+});
+
+// Close with Escape and return focus to the dropdown button.
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !formatOptions.hidden) {
+    setFormatOpen(false);
+    formatToggle.focus();
+  }
+});
+
+// Show the correct count if the browser restores checked boxes.
+updateFormatButton();
 
     // Read initial values, including values a browser may restore on refresh.
     updateFilters();

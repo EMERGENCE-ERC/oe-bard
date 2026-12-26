@@ -47,19 +47,32 @@
         <input id="language" name="language" type="search" placeholder="Enter a language">
         </div>
    
-        <div class="field">
-          <label for="format">Publication format</label>
-          <select id="format" name="format">
-            <option value="">All formats</option>
-            <option value="book">Book</option>
-            <option value="pamphlet">Pamphlet</option>
-            <option value="note-in-periodical">Note in Periodical</option>
-            <option value="chapter-in-book">Chapter in Book</option>
-            <option value="article-in-periodical">Article in Periodical</option>
-            <option value="dissertation">Dissertation</option>
-            <option value="other">Other</option>
-          </select>
-        </div>
+<div class="field">
+  <fieldset id="format">
+    <legend>Publication format</legend>
+
+    <div class="format-dropdown">
+      <button
+        type="button"
+        class="format-toggle"
+        id="format-toggle"
+        aria-expanded="false"
+        aria-controls="format-options">
+        All formats
+      </button>
+
+      <div class="format-options" id="format-options" hidden>
+        <label><input type="checkbox" value="book"> Book</label>
+        <label><input type="checkbox" value="pamphlet"> Pamphlet</label>
+        <label><input type="checkbox" value="note-in-periodical"> Note in Periodical</label>
+        <label><input type="checkbox" value="chapter-in-book"> Chapter in Book</label>
+        <label><input type="checkbox" value="article-in-periodical"> Article in Periodical</label>
+        <label><input type="checkbox" value="dissertation"> Dissertation</label>
+        <label><input type="checkbox" value="other"> Other</label>
+      </div>
+    </div>
+  </fieldset>
+</div>
 
         <div class="field">
           <label for="subject">Subject</label>
