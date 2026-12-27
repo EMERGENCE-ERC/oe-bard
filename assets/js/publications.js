@@ -523,6 +523,7 @@ async function loadIndividuals() {
   }
 }
 
+updateFilters();
 loadIndividuals();
   }
 

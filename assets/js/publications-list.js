@@ -1,31 +1,55 @@
-async function displayPublications() {
+let loadedPublications = null;
+
+function firstValue(rows, field) {
+  const row = rows.find(item => (item[field] || '').trim());
+  return row ? row[field].trim() : '';
+}
+
+function matchesSupportedFilters(rows, filters) {
+  // Date filter
+  if (filters.dateFrom || filters.dateTo) {
+    const date = firstValue(rows, 'publicationDate');
+
+    // A publication without a valid year cannot match a date filter.
+    if (!/^\d{4}$/.test(date)) return false;
+
+    const year = Number(date);
+
+    if (filters.dateFrom && year < Number(filters.dateFrom)) return false;
+    if (filters.dateTo && year > Number(filters.dateTo)) return false;
+  }
+
+  // Individual filter: match any selected person in any of the three roles.
+  if (filters.individual.length > 0) {
+    const matchesIndividual = rows.some(row =>
+      ['authorID', 'editorID', 'contributorID'].some(field =>
+        filters.individual.includes((row[field] || '').trim())
+      )
+    );
+
+    if (!matchesIndividual) return false;
+  }
+
+  return true;
+}
+
+function renderPublicationList() {
+  if (!loadedPublications || !window.ExplorerFilters) return;
+
   const status = document.getElementById('publication-list-status');
   const list = document.getElementById('publication-list');
+  const filters = window.ExplorerFilters.getState();
 
-  const publications = await window.OEBardPublicationsReady;
+  const matches = Array.from(loadedPublications.entries()).filter(
+    ([id, rows]) => matchesSupportedFilters(rows, filters)
+  );
 
-  if (!publications) {
-    status.textContent = 'Publications could not be loaded.';
-    return;
-  }
-
-  if (publications.size === 0) {
-    status.textContent = 'No publications were found.';
-    return;
-  }
-
-  // For now, show the first 50 publications in export order.
-  const preview = Array.from(publications.entries()).slice(0, 50);
+  const preview = matches.slice(0, 50);
+  list.replaceChildren();
 
   for (const [id, rows] of preview) {
-    // Find the first non-empty value for a field in this publication's rows.
-    function firstValue(field) {
-      const row = rows.find(item => (item[field] || '').trim());
-      return row ? row[field].trim() : '';
-    }
-
-    const title = firstValue('title') || 'Untitled publication';
-    const date = firstValue('publicationDate') || 'Date unknown';
+    const title = firstValue(rows, 'title') || 'Untitled publication';
+    const date = firstValue(rows, 'publicationDate') || 'Date unknown';
 
     const item = document.createElement('li');
     item.textContent = `${title} (${date}) — ${id}`;
@@ -33,8 +57,36 @@ async function displayPublications() {
   }
 
   status.textContent =
-    `Showing ${preview.length} of ${publications.size} publications. ` +
-    'Filters are not connected yet.';
+    `Showing ${preview.length} of ${matches.length} publications ` +
+    'matching the supported filters. ' +
+    'Currently, only date and individual filters are connected.';
 }
 
-displayPublications();
+// Update the list when applied filters change, including chip removal.
+document.addEventListener('filters:change', renderPublicationList);
+
+async function initialisePublicationList() {
+  // Wait until the filter UI has had a chance to initialise.
+  if (document.readyState === 'loading') {
+    await new Promise(resolve => {
+      document.addEventListener('DOMContentLoaded', resolve, { once: true });
+    });
+  }
+
+  const status = document.getElementById('publication-list-status');
+  loadedPublications = await window.OEBardPublicationsReady;
+
+  if (!loadedPublications) {
+    status.textContent = 'Publications could not be loaded.';
+    return;
+  }
+
+  if (!window.ExplorerFilters) {
+    status.textContent = 'The filters could not be initialised.';
+    return;
+  }
+
+  renderPublicationList();
+}
+
+initialisePublicationList();
