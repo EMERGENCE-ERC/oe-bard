@@ -5,6 +5,7 @@
   --color-text:        #2C1A0E;   
   --color-dimmed:      #5f6973;
   --color-brown:       #A4513B;
+  --color-gold:        #B08D42;
   --max-width:         1280px;
   --nav-max-width:     1200px;
   --site-body-top-padding: 150px;
@@ -84,6 +85,12 @@ footer {
     width: auto;
     display: block;
     margin-bottom: -8px;
+}
+
+@media (max-width: 800px) {
+  .logo {
+    max-height: 90px;
+  }
 }
 
 .main-nav {
@@ -235,7 +242,7 @@ details .filter-grid {
 .filter-ribbon {
   margin-top: 1rem;
   padding: 0.75rem 1rem;
-  background: var(--color-brown);
+  background: var(--color-gold);
   border-radius: 6px;
 }
 
