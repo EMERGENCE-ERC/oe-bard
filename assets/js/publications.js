@@ -1,6 +1,14 @@
 (() => {
   'use strict';
 
+  // Temporary test data. Later, this will come from individuals.csv.
+  const sampleIndividuals = [
+    { id: 'sample-1', name: 'Sweet, Henry' },
+    { id: 'sample-2', name: 'Sweverus, John' },
+    { id: 'sample-3', name: 'Swekoo, Triphus' },
+    { id: 'sample-4', name: 'Cosijn, Pieter Jacob' }
+  ];
+
   const filterDefinitions = [
     { key: 'dateFrom', id: 'date-from', label: 'From year' },
     { key: 'dateTo', id: 'date-to', label: 'To year' },
@@ -14,16 +22,26 @@
   ];
 
   function initialiseFilters() {
-    const ribbon = document.getElementById('filter-ribbon');
-    const missingIds = filterDefinitions
-      .filter(definition => !document.getElementById(definition.id))
-      .map(definition => definition.id);
+    const requiredIds = [
+      'filter-ribbon',
+      'apply-filters',
+      'individual-options',
+      'format-toggle',
+      'format-options',
+      ...filterDefinitions.map(definition => definition.id)
+    ];
+    const missingIds = requiredIds.filter(id => !document.getElementById(id));
 
-    if (!ribbon || missingIds.length > 0) {
-      const missing = [...(!ribbon ? ['filter-ribbon'] : []), ...missingIds];
-      console.error('Filter setup could not start. Missing element IDs:', missing.join(', '));
+    if (missingIds.length > 0) {
+      console.error('Filter setup could not start. Missing element IDs:', missingIds.join(', '));
       return;
     }
+
+    const ribbon = document.getElementById('filter-ribbon');
+    const applyButton = document.getElementById('apply-filters');
+    const individualOptions = document.getElementById('individual-options');
+    const formatToggle = document.getElementById('format-toggle');
+    const formatOptions = document.getElementById('format-options');
 
     const controls = Object.fromEntries(
       filterDefinitions.map(definition => [
@@ -32,290 +50,394 @@
       ])
     );
 
+    // These selections are pending until Apply filters is clicked.
+    const selectedIndividuals = new Set();
+    let suppressIndividualFocusOpen = false;
     let filterState = {};
     let previousState = null;
 
     function readFilterState() {
       const state = {};
+
       for (const definition of filterDefinitions) {
-        // Values are strings for now, including years. Empty means no filter.
-          if (definition.key === 'format') {
-            state.format = Array.from(
+        if (definition.key === 'individual') {
+          state.individual = Array.from(selectedIndividuals);
+        } else if (definition.key === 'format') {
+          state.format = Array.from(
             controls.format.querySelectorAll('input[type="checkbox"]:checked')
-            ).map(checkbox => checkbox.value);
-    } else {
-            state[definition.key] = controls[definition.key].value.trim();
-            }
+          ).map(checkbox => checkbox.value);
+        } else {
+          // Other values, including years, are strings. Empty means no filter.
+          state[definition.key] = controls[definition.key].value.trim();
+        }
       }
+
       return state;
     }
 
-  function displayValue(definition, value) {
-  const control = controls[definition.key];
-
-  if (control instanceof HTMLSelectElement) {
-    const option = Array.from(control.options).find(
-      option => option.value === value
-    );
-    return option ? option.textContent.trim() : value;
-  }
-
-  return value;
-}
-
- function renderRibbon() {
- const active = filterDefinitions.filter(
-  definition => filterState[definition.key].length > 0
-);
-
-  ribbon.replaceChildren();
-  ribbon.hidden = active.length === 0;
-  if (active.length === 0) return;
-
-  const heading = document.createElement('span');
-  heading.className = 'filter-ribbon-label';
-  heading.textContent = 'Active filters: ';
-  ribbon.append(heading);
-
-  // Show both year fields as one date button.
-  if (filterState.dateFrom !== '' || filterState.dateTo !== '') {
-    const from = filterState.dateFrom || '1786';
-    const to = filterState.dateTo || '1914';
-    const label = `Date: ${from}–${to}`;
-
-    const dateButton = document.createElement('button');
-    dateButton.type = 'button';
-    dateButton.className = 'filter-chip';
-    dateButton.textContent = `${label} ×`;
-    dateButton.setAttribute('aria-label', `Remove filter ${label}`);
-
-    dateButton.addEventListener('click', () => {
-      controls.dateFrom.value = '';
-      controls.dateTo.value = '';
-      controls.dateFrom.setCustomValidity('');
-      controls.dateTo.setCustomValidity('');
-
-      applyState({
-        ...filterState,
-        dateFrom: '',
-        dateTo: ''
-      });
-
-      controls.dateFrom.focus();
-    });
-
-    ribbon.append(dateButton);
-  }
-
-  // Show all other active filters as individual buttons.
-  for (const definition of active) {
-    if (definition.key === 'dateFrom' || definition.key === 'dateTo') {
-      continue;
+    function copyState(state) {
+      return {
+        ...state,
+        individual: [...state.individual],
+        format: [...state.format]
+      };
     }
-    if (definition.key === 'format') {
-  for (const value of filterState.format) {
-    const checkbox = Array.from(
-      controls.format.querySelectorAll('input[type="checkbox"]')
-    ).find(input => input.value === value);
 
-    const formatName = checkbox
-      ? checkbox.closest('label').textContent.trim()
-      : value;
-
-    const label = `Format: ${formatName}`;
-    const removeButton = document.createElement('button');
-    removeButton.type = 'button';
-    removeButton.className = 'filter-chip';
-    removeButton.textContent = `${label} ×`;
-    removeButton.setAttribute('aria-label', `Remove filter ${label}`);
-
-    removeButton.addEventListener('click', () => {
-      if (checkbox) checkbox.checked = false;
-      updateFormatButton();
-
-      applyState({
-        ...filterState,
-        format: filterState.format.filter(format => format !== value)
-      });
-
-      document.getElementById('format-toggle').focus();
-    });
-
-    ribbon.append(removeButton);
-  }
-
-  continue;
-}
-    const label = `${definition.label}: ${displayValue(
-      definition,
-      filterState[definition.key]
-    )}`;
-
-    const removeButton = document.createElement('button');
-    removeButton.type = 'button';
-    removeButton.className = 'filter-chip';
-    removeButton.textContent = `${label} ×`;
-    removeButton.setAttribute('aria-label', `Remove filter ${label}`);
-
-    removeButton.addEventListener('click', () => {
+    function displayValue(definition, value) {
       const control = controls[definition.key];
-      control.value = '';
-      applyState({ ...filterState, [definition.key]: '' });
-      control.focus();
-    });
 
-    ribbon.append(removeButton);
-  }
+      if (control instanceof HTMLSelectElement) {
+        const option = Array.from(control.options).find(
+          option => option.value === value
+        );
+        return option ? option.textContent.trim() : value;
+      }
 
-  const clearButton = document.createElement('button');
-  clearButton.type = 'button';
-  clearButton.className = 'filter-clear-all';
-  clearButton.textContent = 'Clear all';
+      return value;
+    }
 
-  clearButton.addEventListener('click', () => {
-for (const definition of filterDefinitions) {
-  if (definition.key === 'format') {
-    controls.format
-      .querySelectorAll('input[type="checkbox"]')
-      .forEach(checkbox => {
-        checkbox.checked = false;
+    function renderIndividualOptions(focusId = null) {
+      const search = controls.individual.value.trim().toLowerCase();
+      const selected = sampleIndividuals.filter(person =>
+        selectedIndividuals.has(person.id)
+      );
+      const matches = sampleIndividuals.filter(person =>
+        !selectedIndividuals.has(person.id) &&
+        search !== '' &&
+        person.name.toLowerCase().startsWith(search)
+      );
+      const visiblePeople = [...selected, ...matches];
+      let checkboxToFocus = null;
+
+      individualOptions.replaceChildren();
+
+      if (visiblePeople.length === 0) {
+        const message = document.createElement('div');
+        message.textContent = search
+          ? 'No matching individuals.'
+          : 'Type to search for an individual.';
+        individualOptions.append(message);
+        return;
+      }
+
+      for (const person of visiblePeople) {
+        const label = document.createElement('label');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = person.id;
+        checkbox.checked = selectedIndividuals.has(person.id);
+
+        checkbox.addEventListener('change', () => {
+          if (checkbox.checked) {
+            selectedIndividuals.add(person.id);
+          } else {
+            selectedIndividuals.delete(person.id);
+          }
+
+          // Reorder selected names to the top and keep keyboard focus if possible.
+          renderIndividualOptions(person.id);
+        });
+
+        label.append(checkbox, document.createTextNode(` ${person.name}`));
+        individualOptions.append(label);
+
+        if (person.id === focusId) checkboxToFocus = checkbox;
+      }
+
+      if (focusId !== null) {
+        if (checkboxToFocus) {
+          checkboxToFocus.focus();
+        } else {
+          controls.individual.focus();
+        }
+      }
+    }
+
+    function openIndividualOptions() {
+      renderIndividualOptions();
+      individualOptions.hidden = false;
+    }
+
+    function updateFormatButton() {
+      const count = controls.format.querySelectorAll(
+        'input[type="checkbox"]:checked'
+      ).length;
+
+      if (count === 0) {
+        formatToggle.textContent = 'All formats';
+      } else if (count === 1) {
+        formatToggle.textContent = '1 format selected';
+      } else {
+        formatToggle.textContent = `${count} formats selected`;
+      }
+    }
+
+    function setFormatOpen(open) {
+      formatOptions.hidden = !open;
+      formatToggle.setAttribute('aria-expanded', String(open));
+    }
+
+    function renderRibbon() {
+      const active = filterDefinitions.filter(
+        definition => filterState[definition.key].length > 0
+      );
+
+      ribbon.replaceChildren();
+      ribbon.hidden = active.length === 0;
+      if (active.length === 0) return;
+
+      const heading = document.createElement('span');
+      heading.className = 'filter-ribbon-label';
+      heading.textContent = 'Active filters: ';
+      ribbon.append(heading);
+
+      // Show both year fields as one date button.
+      if (filterState.dateFrom !== '' || filterState.dateTo !== '') {
+        const from = filterState.dateFrom || '1786';
+        const to = filterState.dateTo || '1914';
+        const label = `Date: ${from}–${to}`;
+
+        const dateButton = document.createElement('button');
+        dateButton.type = 'button';
+        dateButton.className = 'filter-chip';
+        dateButton.textContent = `${label} ×`;
+        dateButton.setAttribute('aria-label', `Remove filter ${label}`);
+
+        dateButton.addEventListener('click', () => {
+          controls.dateFrom.value = '';
+          controls.dateTo.value = '';
+          controls.dateFrom.setCustomValidity('');
+          controls.dateTo.setCustomValidity('');
+
+          applyState({ ...filterState, dateFrom: '', dateTo: '' });
+          controls.dateFrom.focus();
+        });
+
+        ribbon.append(dateButton);
+      }
+
+      for (const definition of active) {
+        if (definition.key === 'dateFrom' || definition.key === 'dateTo') {
+          continue;
+        }
+
+        if (definition.key === 'individual') {
+          for (const id of filterState.individual) {
+            const person = sampleIndividuals.find(item => item.id === id);
+            const label = `Individual: ${person ? person.name : id}`;
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'filter-chip';
+            removeButton.textContent = `${label} ×`;
+            removeButton.setAttribute('aria-label', `Remove filter ${label}`);
+
+            removeButton.addEventListener('click', () => {
+              selectedIndividuals.delete(id);
+              if (!individualOptions.hidden) renderIndividualOptions();
+
+              applyState({
+                ...filterState,
+                individual: filterState.individual.filter(personId => personId !== id)
+              });
+
+              applyButton.focus();
+            });
+
+            ribbon.append(removeButton);
+          }
+
+          continue;
+        }
+
+        if (definition.key === 'format') {
+          for (const value of filterState.format) {
+            const checkbox = Array.from(
+              controls.format.querySelectorAll('input[type="checkbox"]')
+            ).find(input => input.value === value);
+            const formatName = checkbox
+              ? checkbox.closest('label').textContent.trim()
+              : value;
+            const label = `Format: ${formatName}`;
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'filter-chip';
+            removeButton.textContent = `${label} ×`;
+            removeButton.setAttribute('aria-label', `Remove filter ${label}`);
+
+            removeButton.addEventListener('click', () => {
+              if (checkbox) checkbox.checked = false;
+              updateFormatButton();
+
+              applyState({
+                ...filterState,
+                format: filterState.format.filter(format => format !== value)
+              });
+
+              formatToggle.focus();
+            });
+
+            ribbon.append(removeButton);
+          }
+
+          continue;
+        }
+
+        const label = `${definition.label}: ${displayValue(
+          definition,
+          filterState[definition.key]
+        )}`;
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'filter-chip';
+        removeButton.textContent = `${label} ×`;
+        removeButton.setAttribute('aria-label', `Remove filter ${label}`);
+
+        removeButton.addEventListener('click', () => {
+          const control = controls[definition.key];
+          control.value = '';
+          applyState({ ...filterState, [definition.key]: '' });
+          control.focus();
+        });
+
+        ribbon.append(removeButton);
+      }
+
+      const clearButton = document.createElement('button');
+      clearButton.type = 'button';
+      clearButton.className = 'filter-clear-all';
+      clearButton.textContent = 'Clear all';
+
+      clearButton.addEventListener('click', () => {
+        for (const definition of filterDefinitions) {
+          if (definition.key === 'individual') {
+            controls.individual.value = '';
+            selectedIndividuals.clear();
+            individualOptions.hidden = true;
+          } else if (definition.key === 'format') {
+            controls.format
+              .querySelectorAll('input[type="checkbox"]')
+              .forEach(checkbox => {
+                checkbox.checked = false;
+              });
+          } else {
+            controls[definition.key].value = '';
+          }
+        }
+
+        setFormatOpen(false);
+        updateFormatButton();
+        controls.dateFrom.setCustomValidity('');
+        controls.dateTo.setCustomValidity('');
+        updateFilters();
+        controls.dateFrom.focus();
       });
-  } else {
-    controls[definition.key].value = '';
-  }
-}
 
-updateFormatButton();
-
-    controls.dateFrom.setCustomValidity('');
-    controls.dateTo.setCustomValidity('');
-    updateFilters();
-    controls.dateFrom.focus();
-  });
-
-  ribbon.append(clearButton);
-}
+      ribbon.append(clearButton);
+    }
 
     function updateFilters() {
-     applyState(readFilterState());
-    }
-
-    function copyState(state) {
-        return {
-         ...state,
-        format: [...state.format]
-        };
+      applyState(readFilterState());
     }
 
     function applyState(nextState) {
-     const serialised = JSON.stringify(nextState);
-      // Some controls emit both input and change; only publish a real change once.
+      const serialised = JSON.stringify(nextState);
       if (serialised === previousState) return;
 
       filterState = copyState(nextState);
       previousState = serialised;
       renderRibbon();
 
-      // Send a separate snapshot so listeners cannot modify the shared state.
+      // Listeners receive a separate snapshot, not the shared state.
       document.dispatchEvent(new CustomEvent('filters:change', {
-       detail: copyState(filterState)
+        detail: copyState(filterState)
       }));
     }
 
     window.ExplorerFilters = {
-      // Consumers receive a copy, not the shared object itself.
       getState() {
-       return copyState(filterState);
+        return copyState(filterState);
       }
     };
 
+    // Remove an old date-order error when either date is edited.
+    controls.dateFrom.addEventListener('input', () => {
+      controls.dateFrom.setCustomValidity('');
+    });
+    controls.dateTo.addEventListener('input', () => {
+      controls.dateFrom.setCustomValidity('');
+    });
 
+    applyButton.addEventListener('click', () => {
+      const from = controls.dateFrom;
+      const to = controls.dateTo;
 
-    const applyButton = document.getElementById('apply-filters');
+      from.setCustomValidity('');
+      if (!from.reportValidity()) return;
+      if (!to.reportValidity()) return;
 
-    if (!applyButton) {
-    console.error('Filter setup could not find the Apply filters button.');
-    return;
+      if (from.value !== '' && to.value !== '' &&
+          Number(from.value) > Number(to.value)) {
+        from.setCustomValidity('The From year must not be later than the To year.');
+        from.reportValidity();
+        return;
+      }
+
+      updateFilters();
+    });
+
+    controls.individual.addEventListener('focus', () => {
+      if (!suppressIndividualFocusOpen) openIndividualOptions();
+    });
+    controls.individual.addEventListener('input', openIndividualOptions);
+
+    // Close the individual list when the pointer or focus moves outside it.
+    function isInsideIndividualDropdown(target) {
+      return target === controls.individual || individualOptions.contains(target);
     }
 
-// Remove an old date-order error when either date is edited.
-controls.dateFrom.addEventListener('input', () => {
-  controls.dateFrom.setCustomValidity('');
-});
+    document.addEventListener('pointerdown', event => {
+      if (!isInsideIndividualDropdown(event.target)) {
+        individualOptions.hidden = true;
+      }
+    });
+    document.addEventListener('focusin', event => {
+      if (!isInsideIndividualDropdown(event.target)) {
+        individualOptions.hidden = true;
+      }
+    });
 
-controls.dateTo.addEventListener('input', () => {
-  controls.dateFrom.setCustomValidity('');
-});
+    formatToggle.addEventListener('click', () => {
+      setFormatOpen(formatOptions.hidden);
+    });
+    formatOptions.addEventListener('change', updateFormatButton);
 
-applyButton.addEventListener('click', () => {
-  const from = controls.dateFrom;
-  const to = controls.dateTo;
+    document.addEventListener('click', event => {
+      if (!controls.format.contains(event.target)) {
+        setFormatOpen(false);
+      }
+    });
 
-  // Clear any previous date-order error before checking again.
-  from.setCustomValidity('');
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
 
-  // Check the HTML min, max and whole-number requirements.
-  if (!from.reportValidity()) return;
-  if (!to.reportValidity()) return;
+      if (!individualOptions.hidden) {
+        individualOptions.hidden = true;
+        // Returning focus must not immediately reopen the list.
+        suppressIndividualFocusOpen = true;
+        controls.individual.focus();
+        suppressIndividualFocusOpen = false;
+        event.preventDefault();
+      } else if (!formatOptions.hidden) {
+        setFormatOpen(false);
+        formatToggle.focus();
+        event.preventDefault();
+      }
+    });
 
-  // Check that the start year is not later than the end year.
-  if (from.value !== '' && to.value !== '' &&
-      Number(from.value) > Number(to.value)) {
-    from.setCustomValidity('The From year must not be later than the To year.');
-    from.reportValidity();
-    return;
-  }
+    // Show the correct count if the browser restores checked format boxes.
+    updateFormatButton();
 
-  updateFilters();
-});
-
-const formatToggle = document.getElementById('format-toggle');
-const formatOptions = document.getElementById('format-options');
-
-function updateFormatButton() {
-  const count = controls.format.querySelectorAll(
-    'input[type="checkbox"]:checked'
-  ).length;
-
-  if (count === 0) {
-    formatToggle.textContent = 'All formats';
-  } else if (count === 1) {
-    formatToggle.textContent = '1 format selected';
-  } else {
-    formatToggle.textContent = `${count} formats selected`;
-  }
-}
-
-function setFormatOpen(open) {
-  formatOptions.hidden = !open;
-  formatToggle.setAttribute('aria-expanded', String(open));
-}
-
-formatToggle.addEventListener('click', () => {
-  setFormatOpen(formatOptions.hidden);
-});
-
-formatOptions.addEventListener('change', updateFormatButton);
-
-// Close when clicking elsewhere on the page.
-document.addEventListener('click', event => {
-  if (!controls.format.contains(event.target)) {
-    setFormatOpen(false);
-  }
-});
-
-// Close with Escape and return focus to the dropdown button.
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !formatOptions.hidden) {
-    setFormatOpen(false);
-    formatToggle.focus();
-  }
-});
-
-// Show the correct count if the browser restores checked boxes.
-updateFormatButton();
-
-    // Read initial values, including values a browser may restore on refresh.
+    // Read initial field values, including restored format checkboxes.
     updateFilters();
   }
 

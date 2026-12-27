@@ -37,10 +37,25 @@
           </div>
         </fieldset>
 
-        <div class="field">
-          <label for="individual">Individual</label>
-          <input id="individual" name="individual" type="search" placeholder="Search by name">
-        </div>
+<div class="field">
+  <label for="individual">Individual</label>
+
+  <div class="individual-dropdown">
+    <input
+      id="individual"
+      name="individual"
+      type="search"
+      placeholder="Search by name"
+      autocomplete="off"
+      aria-controls="individual-options">
+
+    <div
+      id="individual-options"
+      class="individual-options"
+      hidden>
+    </div>
+  </div>
+</div>
 
         <div class="field">
         <label for="language">Language</label>
