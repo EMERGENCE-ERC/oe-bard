@@ -139,11 +139,16 @@
       <button type="button" disabled>Dashboard</button>
     </div>
 
-    <section class="results-panel" aria-labelledby="results-heading">
-      <h2 id="results-heading">Publication list</h2>
-      <p>Publication results will appear here once the data and filtering are connected.</p>
-    </section>
-  
+<section class="results-panel" aria-labelledby="results-heading">
+  <h2 id="results-heading">Publication list</h2>
+
+  <p id="publication-list-status" role="status">
+    Loading publications…
+  </p>
+
+  <ul id="publication-list"></ul>
+</section>
+
   </section>
   
  </main>
@@ -152,6 +157,7 @@
   <script src="./assets/js/main.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" defer></script>
   <script src="./assets/js/publications.js" defer></script>
+  <script src="./assets/js/publications-data.js" defer></script>
   <script src="./assets/js/publications-list.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>

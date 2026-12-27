@@ -1,59 +1,40 @@
-async function loadPublications() {
-  try {
-    const response = await fetch('./assets/data/publications.csv');
+async function displayPublications() {
+  const status = document.getElementById('publication-list-status');
+  const list = document.getElementById('publication-list');
 
-    if (!response.ok) {
-      throw new Error(`Could not load publications.csv: ${response.status}`);
-    }
+  const publications = await window.OEBardPublicationsReady;
 
-    const csvText = await response.text();
-
-    const result = Papa.parse(csvText, {
-      header: true,
-      skipEmptyLines: 'greedy'
-    });
-
-    if (result.errors.length > 0) {
-      throw new Error(`CSV parsing error: ${result.errors[0].message}`);
-    }
-
-    if (!result.meta.fields.includes('publicationID')) {
-      throw new Error('The CSV is missing the publicationID column.');
-    }
-
-    // Keep all original rows, grouped by publication ID.
-    const publications = new Map();
-    let rowsWithoutID = 0;
-
-    for (const row of result.data) {
-      const id = (row.publicationID || '').trim();
-
-      if (!id) {
-        rowsWithoutID++;
-        continue;
-      }
-
-      if (!publications.has(id)) {
-        publications.set(id, []);
-      }
-
-      publications.get(id).push(row);
-    }
-
-    console.log(
-      `Loaded ${result.data.length} rows for ${publications.size} publications.`
-    );
-
-    if (rowsWithoutID > 0) {
-      console.warn(`${rowsWithoutID} rows had no publicationID and were skipped.`);
-    }
-
-    return publications;
-  } catch (error) {
-    console.error('Could not load publications:', error);
-    return null;
+  if (!publications) {
+    status.textContent = 'Publications could not be loaded.';
+    return;
   }
+
+  if (publications.size === 0) {
+    status.textContent = 'No publications were found.';
+    return;
+  }
+
+  // For now, show the first 50 publications in export order.
+  const preview = Array.from(publications.entries()).slice(0, 50);
+
+  for (const [id, rows] of preview) {
+    // Find the first non-empty value for a field in this publication's rows.
+    function firstValue(field) {
+      const row = rows.find(item => (item[field] || '').trim());
+      return row ? row[field].trim() : '';
+    }
+
+    const title = firstValue('title') || 'Untitled publication';
+    const date = firstValue('publicationDate') || 'Date unknown';
+
+    const item = document.createElement('li');
+    item.textContent = `${title} (${date}) — ${id}`;
+    list.appendChild(item);
+  }
+
+  status.textContent =
+    `Showing ${preview.length} of ${publications.size} publications. ` +
+    'Filters are not connected yet.';
 }
 
-// Other parts of the website can later wait for this data.
-window.OEBardPublicationsReady = loadPublications();
+displayPublications();
