@@ -111,11 +111,21 @@
 
       individualOptions.replaceChildren();
 
-      const instruction = document.createElement('div');
-      instruction.className = 'individual-options-instruction';
-      instruction.textContent =
-      `Select multiple individuals · ${selectedIndividuals.size} selected`;
-      individualOptions.append(instruction);
+const count = selectedIndividuals.size;
+let individualSelectionText;
+
+if (count === 0) {
+  individualSelectionText = 'No individuals selected';
+} else if (count === 1) {
+  individualSelectionText = '1 individual selected';
+} else {
+  individualSelectionText = `${count} individuals selected`;
+}
+
+const instruction = document.createElement('div');
+instruction.className = 'individual-options-instruction';
+instruction.textContent = `${individualSelectionText}`;
+individualOptions.append(instruction);
 
       if (visiblePeople.length === 0) {
         const message = document.createElement('div');
