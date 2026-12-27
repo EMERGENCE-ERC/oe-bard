@@ -111,6 +111,12 @@
 
       individualOptions.replaceChildren();
 
+      const instruction = document.createElement('div');
+      instruction.className = 'individual-options-instruction';
+      instruction.textContent =
+      `Select multiple individuals · ${selectedIndividuals.size} selected`;
+      individualOptions.append(instruction);
+
       if (visiblePeople.length === 0) {
         const message = document.createElement('div');
         message.textContent = search
