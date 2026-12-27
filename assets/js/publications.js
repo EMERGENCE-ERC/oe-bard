@@ -1,8 +1,8 @@
 (() => {
   'use strict';
 
-// Populated from individuals_basic.csv when the page loads.
-let individuals = [];
+  // Populated from individuals_basic.csv when the page loads.
+  let individuals = [];
 
   const filterDefinitions = [
     { key: 'dateFrom', id: 'date-from', label: 'From year' },
@@ -23,6 +23,8 @@ let individuals = [];
       'individual-options',
       'format-toggle',
       'format-options',
+      'language-toggle',
+      'language-options',
       ...filterDefinitions.map(definition => definition.id)
     ];
     const missingIds = requiredIds.filter(id => !document.getElementById(id));
@@ -37,6 +39,8 @@ let individuals = [];
     const individualOptions = document.getElementById('individual-options');
     const formatToggle = document.getElementById('format-toggle');
     const formatOptions = document.getElementById('format-options');
+    const languageToggle = document.getElementById('language-toggle');
+    const languageOptions = document.getElementById('language-options');
 
     const controls = Object.fromEntries(
       filterDefinitions.map(definition => [
@@ -61,6 +65,10 @@ let individuals = [];
           state.format = Array.from(
             controls.format.querySelectorAll('input[type="checkbox"]:checked')
           ).map(checkbox => checkbox.value);
+        } else if (definition.key === 'language') {
+          state.language = Array.from(
+            controls.language.querySelectorAll('input[type="checkbox"]:checked')
+          ).map(checkbox => checkbox.value);
         } else {
           // Other values, including years, are strings. Empty means no filter.
           state[definition.key] = controls[definition.key].value.trim();
@@ -74,7 +82,8 @@ let individuals = [];
       return {
         ...state,
         individual: [...state.individual],
-        format: [...state.format]
+        format: [...state.format],
+        language: [...state.language]
       };
     }
 
@@ -106,21 +115,21 @@ let individuals = [];
 
       individualOptions.replaceChildren();
 
-const count = selectedIndividuals.size;
-let individualSelectionText;
+      const count = selectedIndividuals.size;
+      let individualSelectionText;
 
-if (count === 0) {
-  individualSelectionText = 'No individuals selected';
-} else if (count === 1) {
-  individualSelectionText = '1 individual selected';
-} else {
-  individualSelectionText = `${count} individuals selected`;
-}
+      if (count === 0) {
+        individualSelectionText = 'No individuals selected';
+      } else if (count === 1) {
+        individualSelectionText = '1 individual selected';
+      } else {
+        individualSelectionText = `${count} individuals selected`;
+      }
 
-const instruction = document.createElement('div');
-instruction.className = 'individual-options-instruction';
-instruction.textContent = `${individualSelectionText}`;
-individualOptions.append(instruction);
+      const instruction = document.createElement('div');
+      instruction.className = 'individual-options-instruction';
+      instruction.textContent = individualSelectionText;
+      individualOptions.append(instruction);
 
       if (visiblePeople.length === 0) {
         const message = document.createElement('div');
@@ -186,6 +195,69 @@ individualOptions.append(instruction);
     function setFormatOpen(open) {
       formatOptions.hidden = !open;
       formatToggle.setAttribute('aria-expanded', String(open));
+    }
+
+    function updateLanguageButton() {
+      const count = controls.language.querySelectorAll(
+        'input[type="checkbox"]:checked'
+      ).length;
+
+      if (count === 0) {
+        languageToggle.textContent = 'All languages';
+      } else if (count === 1) {
+        languageToggle.textContent = '1 language selected';
+      } else {
+        languageToggle.textContent = `${count} languages selected`;
+      }
+    }
+
+    function setLanguageOpen(open) {
+      languageOptions.hidden = !open;
+      languageToggle.setAttribute('aria-expanded', String(open));
+    }
+
+    async function loadLanguageOptions() {
+      try {
+        const publications = await window.OEBardPublicationsReady;
+
+        if (!publications) {
+          throw new Error('Publication data could not be loaded.');
+        }
+
+        const languages = new Set();
+
+        for (const rows of publications.values()) {
+          for (const row of rows) {
+            const language = (row.language || '').trim();
+            if (language) languages.add(language);
+          }
+        }
+
+        if (languages.size === 0) {
+          throw new Error('No languages were found in the publication data.');
+        }
+
+        languageOptions.replaceChildren();
+
+        const sortedLanguages = Array.from(languages).sort(
+          (a, b) => a.localeCompare(b)
+        );
+
+        for (const language of sortedLanguages) {
+          const label = document.createElement('label');
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.value = language;
+          label.append(checkbox, document.createTextNode(` ${language}`));
+          languageOptions.append(label);
+        }
+
+        languageToggle.disabled = false;
+        updateLanguageButton();
+      } catch (error) {
+        console.error('Could not load language options:', error);
+        languageToggle.textContent = 'Languages could not be loaded';
+      }
     }
 
     function renderRibbon() {
@@ -293,6 +365,36 @@ individualOptions.append(instruction);
           continue;
         }
 
+        if (definition.key === 'language') {
+          for (const value of filterState.language) {
+            const checkbox = Array.from(
+              controls.language.querySelectorAll('input[type="checkbox"]')
+            ).find(input => input.value === value);
+            const label = `Language: ${value}`;
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'filter-chip';
+            removeButton.textContent = `${label} ×`;
+            removeButton.setAttribute('aria-label', `Remove filter ${label}`);
+
+            removeButton.addEventListener('click', () => {
+              if (checkbox) checkbox.checked = false;
+              updateLanguageButton();
+
+              applyState({
+                ...filterState,
+                language: filterState.language.filter(language => language !== value)
+              });
+
+              languageToggle.focus();
+            });
+
+            ribbon.append(removeButton);
+          }
+
+          continue;
+        }
+
         const label = `${definition.label}: ${displayValue(
           definition,
           filterState[definition.key]
@@ -330,6 +432,12 @@ individualOptions.append(instruction);
               .forEach(checkbox => {
                 checkbox.checked = false;
               });
+          } else if (definition.key === 'language') {
+            controls.language
+              .querySelectorAll('input[type="checkbox"]')
+              .forEach(checkbox => {
+                checkbox.checked = false;
+              });
           } else {
             controls[definition.key].value = '';
           }
@@ -337,6 +445,8 @@ individualOptions.append(instruction);
 
         setFormatOpen(false);
         updateFormatButton();
+        setLanguageOpen(false);
+        updateLanguageButton();
         controls.dateFrom.setCustomValidity('');
         controls.dateTo.setCustomValidity('');
         updateFilters();
@@ -422,9 +532,17 @@ individualOptions.append(instruction);
     });
     formatOptions.addEventListener('change', updateFormatButton);
 
+    languageToggle.addEventListener('click', () => {
+      setLanguageOpen(languageOptions.hidden);
+    });
+    languageOptions.addEventListener('change', updateLanguageButton);
+
     document.addEventListener('click', event => {
       if (!controls.format.contains(event.target)) {
         setFormatOpen(false);
+      }
+      if (!controls.language.contains(event.target)) {
+        setLanguageOpen(false);
       }
     });
 
@@ -442,89 +560,91 @@ individualOptions.append(instruction);
         setFormatOpen(false);
         formatToggle.focus();
         event.preventDefault();
+      } else if (!languageOptions.hidden) {
+        setLanguageOpen(false);
+        languageToggle.focus();
+        event.preventDefault();
       }
     });
 
     // Show the correct count if the browser restores checked format boxes.
     updateFormatButton();
 
-// Load the real individuals for the dropdown.
-async function loadIndividuals() {
-  const input = controls.individual;
-  const originalPlaceholder = input.placeholder;
+    // Load the real individuals for the dropdown.
+    async function loadIndividuals() {
+      const input = controls.individual;
+      const originalPlaceholder = input.placeholder;
 
-  input.disabled = true;
-  input.placeholder = 'Loading individuals…';
+      input.disabled = true;
+      input.placeholder = 'Loading individuals…';
 
-  try {
-    if (typeof Papa === 'undefined') {
-      throw new Error('Papa Parse could not be loaded.');
-    }
+      try {
+        if (typeof Papa === 'undefined') {
+          throw new Error('Papa Parse could not be loaded.');
+        }
 
-    const response = await fetch('./assets/data/individuals_basic.csv');
+        const response = await fetch('./assets/data/individuals_basic.csv');
 
-    if (!response.ok) {
-      throw new Error(`Could not load the CSV (HTTP ${response.status}).`);
-    }
+        if (!response.ok) {
+          throw new Error(`Could not load the CSV (HTTP ${response.status}).`);
+        }
 
-    const csvText = await response.text();
+        const csvText = await response.text();
+        const result = Papa.parse(csvText, {
+          header: true,
+          skipEmptyLines: 'greedy'
+        });
 
-    const result = Papa.parse(csvText, {
-      header: true,
-      skipEmptyLines: 'greedy'
-    });
+        if (result.errors.length > 0) {
+          throw new Error(`CSV parsing error: ${result.errors[0].message}`);
+        }
 
-    if (result.errors.length > 0) {
-      throw new Error(`CSV parsing error: ${result.errors[0].message}`);
-    }
+        const requiredColumns = ['Name', 'individualID', 'sexOrGender'];
+        const missingColumns = requiredColumns.filter(
+          column => !result.meta.fields.includes(column)
+        );
 
-    const requiredColumns = ['Name', 'individualID', 'sexOrGender'];
-    const missingColumns = requiredColumns.filter(
-      column => !result.meta.fields.includes(column)
-    );
+        if (missingColumns.length > 0) {
+          throw new Error(`Missing CSV columns: ${missingColumns.join(', ')}`);
+        }
 
-    if (missingColumns.length > 0) {
-      throw new Error(`Missing CSV columns: ${missingColumns.join(', ')}`);
-    }
+        const seenIds = new Set();
 
-    const seenIds = new Set();
+        individuals = result.data.map((row, index) => {
+          const id = row.individualID.trim();
+          const name = row.Name.trim();
+          const sexOrGender = row.sexOrGender.trim();
 
-    individuals = result.data.map((row, index) => {
-      const id = row.individualID.trim();
-      const name = row.Name.trim();
-      const sexOrGender = row.sexOrGender.trim();
+          if (!id || !name) {
+            throw new Error(`Missing ID or name in record ${index + 1}.`);
+          }
 
-      if (!id || !name) {
-        throw new Error(`Missing ID or name in record ${index + 1}.`);
+          if (seenIds.has(id)) {
+            throw new Error(`Duplicate individual ID: ${id}`);
+          }
+
+          seenIds.add(id);
+          return { id, name, sexOrGender };
+        });
+
+        if (individuals.length === 0) {
+          throw new Error('The individuals CSV contains no records.');
+        }
+
+        individuals.sort((a, b) => a.name.localeCompare(b.name));
+        input.placeholder = originalPlaceholder;
+        input.disabled = false;
+
+        console.log(`Loaded ${individuals.length} individuals.`);
+      } catch (error) {
+        console.error('Could not load individuals:', error);
+        input.placeholder = 'Individuals could not be loaded';
       }
-
-      if (seenIds.has(id)) {
-        throw new Error(`Duplicate individual ID: ${id}`);
-      }
-
-      seenIds.add(id);
-
-      return { id, name, sexOrGender };
-    });
-
-    if (individuals.length === 0) {
-      throw new Error('The individuals CSV contains no records.');
     }
 
-    individuals.sort((a, b) => a.name.localeCompare(b.name));
-
-    input.placeholder = originalPlaceholder;
-    input.disabled = false;
-
-    console.log(`Loaded ${individuals.length} individuals.`);
-  } catch (error) {
-    console.error('Could not load individuals:', error);
-    input.placeholder = 'Individuals could not be loaded';
-  }
-}
-
-updateFilters();
-loadIndividuals();
+    updateFilters();
+    loadIndividuals();
+    loadLanguageOptions();
   }
 
   if (document.readyState === 'loading') {

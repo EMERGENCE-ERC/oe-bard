@@ -57,11 +57,26 @@
   </div>
 </div>
 
-        <div class="field">
-        <label for="language">Language</label>
-        <input id="language" name="language" type="search" placeholder="Enter a language">
-        </div>
-   
+<div class="field">
+  <fieldset id="language">
+    <legend>Language</legend>
+
+    <div class="format-dropdown">
+      <button
+        type="button"
+        class="format-toggle"
+        id="language-toggle"
+        aria-expanded="false"
+        aria-controls="language-options"
+        disabled>
+        Loading languages…
+      </button>
+
+      <div class="format-options" id="language-options" hidden></div>
+    </div>
+  </fieldset>
+</div>
+
 <div class="field">
   <fieldset id="format">
     <legend>Publication format</legend>

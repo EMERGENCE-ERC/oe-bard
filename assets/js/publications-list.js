@@ -6,6 +6,16 @@ function firstValue(rows, field) {
 }
 
 function matchesSupportedFilters(rows, filters) {
+
+// Language filter: match any selected language.
+if (filters.language.length > 0) {
+  const matchesLanguage = rows.some(row =>
+    filters.language.includes((row.language || '').trim())
+  );
+
+  if (!matchesLanguage) return false;
+}
+
   // Date filter
   if (filters.dateFrom || filters.dateTo) {
     const date = firstValue(rows, 'publicationDate');
