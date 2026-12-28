@@ -426,6 +426,11 @@ button:disabled:not(.current) {
   font-size: 0.85rem;
 }
 
+#page-indicator {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.85rem;
+}
+
 .publication-id {
   font-size: 0.75em;
   font-weight: bold;
@@ -443,6 +448,6 @@ button:disabled:not(.current) {
   #publication-pagination:not([hidden]),
   #show-all-results {
     grid-column: 1;
-    justify-self: start;
+    justify-self: center;
   }
 }
