@@ -311,6 +311,61 @@ function createPublicationItem(id, rows) {
   return item;
 }
 
+const surnameCollator = new Intl.Collator(undefined, {
+  sensitivity: 'base',
+  numeric: true
+});
+
+function surnameForSorting(rows) {
+  // Use the first person in the first available role.
+  const id =
+    idsForRole(rows, 'authorID')[0] ||
+    idsForRole(rows, 'editorID')[0] ||
+    idsForRole(rows, 'translatorID')[0];
+
+  if (!id) return '';
+
+  const name = individualNames.get(id);
+  if (!name) return '';
+
+  // Names normally have the form "Surname, Given Names".
+  return name.split(',')[0].trim();
+}
+
+function sortPublications(publications, sortBy) {
+  if (sortBy === 'export') return;
+
+  const isDateSort = sortBy.startsWith('date-');
+  const descending = sortBy.endsWith('-desc');
+
+  publications.sort(([, firstRows], [, secondRows]) => {
+    let first;
+    let second;
+
+    if (isDateSort) {
+      const firstDate = firstValue(firstRows, 'publicationDate');
+      const secondDate = firstValue(secondRows, 'publicationDate');
+
+      first = /^\d{4}$/.test(firstDate) ? Number(firstDate) : null;
+      second = /^\d{4}$/.test(secondDate) ? Number(secondDate) : null;
+    } else {
+      first = surnameForSorting(firstRows) || null;
+      second = surnameForSorting(secondRows) || null;
+    }
+
+    // Keep missing values at the end in either direction.
+    if (first === null && second === null) return 0;
+    if (first === null) return 1;
+    if (second === null) return -1;
+
+    const comparison = isDateSort
+      ? first - second
+      : surnameCollator.compare(first, second);
+
+    return descending ? -comparison : comparison;
+  });
+}
+
 function renderPublicationList() {
   if (!loadedPublications || !window.ExplorerFilters) return;
 
@@ -321,6 +376,9 @@ function renderPublicationList() {
   const matches = Array.from(loadedPublications.entries()).filter(
     ([id, rows]) => matchesSupportedFilters(rows, filters)
   );
+
+  const sortBy = document.getElementById('publication-sort').value;
+  sortPublications(matches, sortBy);
 
   const totalPages = Math.max(
     1,
@@ -390,6 +448,11 @@ document.getElementById('next-page').addEventListener('click', () => {
 
 document.getElementById('show-all-results').addEventListener('click', () => {
   showAllResults = !showAllResults;
+  currentPage = 1;
+  renderPublicationList();
+});
+
+document.getElementById('publication-sort').addEventListener('change', () => {
   currentPage = 1;
   renderPublicationList();
 });

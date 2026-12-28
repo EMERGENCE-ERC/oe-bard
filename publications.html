@@ -136,12 +136,25 @@
       </p>
 
       <div class="publication-display-controls">
+        
+        <div class="publication-sort">
+        <label for="publication-sort">Order by:</label>
+        <select id="publication-sort" aria-controls="publication-list">
+          <option value="date-asc">Date: old to new</option>
+          <option value="date-desc">Date: new to old</option>
+          <option value="name-asc">Surname: A–Z</option>
+          <option value="name-desc">Surname: Z–A</option>
+        </select>
+        </div>
+
         <nav id="publication-pagination" aria-label="Publication list pages" hidden>
           <button type="button" id="previous-page" aria-controls="publication-list">Previous</button>
           <span id="page-indicator"></span>
           <button type="button" id="next-page" aria-controls="publication-list">Next</button>
         </nav>
+
         <button type="button" id="show-all-results" aria-controls="publication-list" hidden>Show all results</button>
+        
       </div>
 
       <ul id="publication-list"></ul>

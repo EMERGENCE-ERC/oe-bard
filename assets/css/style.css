@@ -393,6 +393,20 @@ button:disabled:not(.current) {
   margin: 1rem 0;
 }
 
+.publication-sort {
+  grid-column: 1;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.publication-sort select {
+  padding: 0.3rem;
+  font-size: inherit;
+}
+
 #publication-pagination:not([hidden]) {
   grid-column: 2;
   display: flex;
