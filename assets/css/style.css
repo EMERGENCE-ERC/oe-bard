@@ -385,20 +385,27 @@ button:disabled:not(.current) {
 
 /* Publication list styles */
 
-#publication-pagination:not([hidden]) {
-  display: flex;
-  justify-content: center;
+.publication-display-controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 0.75rem;
   margin: 1rem 0;
 }
 
-#publication-pagination button,
+#publication-pagination:not([hidden]) {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+#show-all-results {
+  grid-column: 3;
+  justify-self: end;
+}
+
 .publication-display-controls button {
   padding: 0.3rem 0.65rem;
   font-size: 0.85rem;
-}
-
-.publication-display-controls {
-  text-align: right;
 }
