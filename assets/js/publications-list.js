@@ -5,6 +5,17 @@ function firstValue(rows, field) {
   return row ? row[field].trim() : '';
 }
 
+// Maps the format checkbox values to the values in publications.csv.
+const formatValues = {
+  'book': 'Book',
+  'pamphlet': 'Pamphlet',
+  'chapter-in-book': 'Chapter in Book',
+  'article-in-periodical': 'Article in Periodical',
+  'note-in-periodical': 'Note in Periodical', 
+  'dissertation': 'Dissertation',
+  'other': 'Other'
+};
+
 function matchesSupportedFilters(rows, filters) {
 
 // Language filter: match any selected language.
@@ -40,6 +51,17 @@ if (filters.language.length > 0) {
     if (!matchesIndividual) return false;
   }
 
+// Format filter: match any selected format.
+if (filters.format.length > 0) {
+  const selectedFormats = filters.format.map(value => formatValues[value]);
+
+  const matchesFormat = rows.some(row =>
+    selectedFormats.includes((row.format || '').trim())
+  );
+
+  if (!matchesFormat) return false;
+}
+
   return true;
 }
 
@@ -69,7 +91,7 @@ function renderPublicationList() {
   status.textContent =
     `Showing ${preview.length} of ${matches.length} publications ` +
     'matching the supported filters. ' +
-    'Currently, only date and individual filters are connected.';
+    'Currently, date, individual, language and format filters are connected.';
 }
 
 // Update the list when applied filters change, including chip removal.
