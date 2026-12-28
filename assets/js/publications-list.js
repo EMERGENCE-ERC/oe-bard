@@ -21,8 +21,39 @@ function idsForRole(rows, field) {
   return Array.from(ids);
 }
 
+// Convert "Surname, Given Names" to "G. N. Surname" for the bibliography.
+// Names that do not follow this pattern are left unchanged.
+function bibliographyName(name) {
+  const parts = name.split(',');
+  if (parts.length !== 2) return name;
+
+  const surname = parts[0].trim();
+  const givenNames = parts[1].trim();
+  if (!surname || !givenNames) return name;
+
+  const initials = givenNames.split(/\s+/).map(part => {
+    // Retain all initials if they are already written together, e.g. C.B.
+    if (/^(?:\p{L}\.){2,}$/u.test(part)) {
+      return Array.from(part.matchAll(/\p{L}/gu), match =>
+        `${match[0].toUpperCase()}.`
+      ).join(' ');
+    }
+
+    // Preserve a hyphen between the initials of a hyphenated given name.
+    return part.split('-').map(segment => {
+      const match = segment.match(/^\p{L}/u);
+      return match ? `${match[0].toUpperCase()}.` : segment;
+    }).join('-');
+  }).join(' ');
+
+  return `${initials} ${surname}`;
+}
+
 function namesForIds(ids) {
-  return ids.map(id => individualNames.get(id) || `[${id}]`);
+  return ids.map(id => {
+    const name = individualNames.get(id);
+    return name ? bibliographyName(name) : `[${id}]`;
+  });
 }
 
 // Join names with an ampersand before the final name.
