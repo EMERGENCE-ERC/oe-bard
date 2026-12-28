@@ -134,9 +134,9 @@ function appendText(element, text) {
   element.appendChild(document.createTextNode(text));
 }
 
-// Format the agreed author/editor/translator combinations for books.
-// Other combinations are shown with explicit role labels for now.
-function appendBookReference(item, rows) {
+// Produce the agreed author/editor/translator text around a title.
+// Unspecified combinations use explicit role labels for now.
+function referenceCredits(rows) {
   const authorIds = idsForRole(rows, 'authorID');
   const editorIds = idsForRole(rows, 'editorID');
   const translatorIds = idsForRole(rows, 'translatorID');
@@ -144,8 +144,6 @@ function appendBookReference(item, rows) {
   const authors = joinNames(namesForIds(authorIds));
   const editors = joinNames(namesForIds(editorIds));
   const translators = joinNames(namesForIds(translatorIds));
-  const title = firstValue(rows, 'title') || 'Untitled publication';
-  const date = firstValue(rows, 'publicationDate') || 'Date unknown';
 
   let beforeTitle = '';
   let afterTitle = '';
@@ -179,6 +177,14 @@ function appendBookReference(item, rows) {
     beforeTitle = `${roles.join('; ')}; `;
   }
 
+  return { beforeTitle, afterTitle };
+}
+
+function appendBookReference(item, rows) {
+  const { beforeTitle, afterTitle } = referenceCredits(rows);
+  const title = firstValue(rows, 'title') || 'Untitled publication';
+  const date = firstValue(rows, 'publicationDate') || 'Date unknown';
+
   appendText(item, beforeTitle);
 
   const titleElement = document.createElement('em');
@@ -186,6 +192,38 @@ function appendBookReference(item, rows) {
   item.appendChild(titleElement);
 
   appendText(item, `${afterTitle} (${date})`);
+}
+
+function appendPeriodicalReference(item, rows) {
+  const { beforeTitle, afterTitle } = referenceCredits(rows);
+  const title = firstValue(rows, 'title') || 'Untitled publication';
+  const periodical = firstValue(rows, 'isInPeriodical');
+  const volume = firstValue(rows, 'isInPeriodicalVolume');
+  const date = firstValue(rows, 'publicationDate') || 'Date unknown';
+  const pages = firstValue(rows, 'pages');
+
+  appendText(item, `${beforeTitle}‘${title}’${afterTitle}`);
+
+  if (periodical) {
+    appendText(item, ', ');
+    const periodicalElement = document.createElement('em');
+    periodicalElement.textContent = periodical;
+    item.appendChild(periodicalElement);
+  }
+
+  if (volume) {
+    // When the periodical is missing, identify the number as a volume.
+    appendText(item, periodical ? ` ${volume}` : `, vol. ${volume}`);
+  }
+
+  appendText(item, ` (${date})`);
+
+  if (pages) {
+    appendText(item, `: ${pages}`);
+  }
+
+  // Avoid adding a second full stop if the pages already end in one.
+  if (!pages.endsWith('.')) appendText(item, '.');
 }
 
 function createPublicationItem(id, rows) {
@@ -204,6 +242,11 @@ function createPublicationItem(id, rows) {
 
   if (format === 'Book') {
     appendBookReference(item, rows);
+  } else if (
+    format === 'Article in Periodical' ||
+    format === 'Note in Periodical'
+  ) {
+    appendPeriodicalReference(item, rows);
   } else {
     // Other formats retain the simple preview until their formatting is added.
     const title = firstValue(rows, 'title') || 'Untitled publication';
