@@ -362,6 +362,21 @@ function sortPublications(publications, sortBy) {
       ? first - second
       : surnameCollator.compare(first, second);
 
+    // For the same surname, sort by year from old to new.
+    if (!isDateSort && comparison === 0) {
+      const firstDate = firstValue(firstRows, 'publicationDate');
+      const secondDate = firstValue(secondRows, 'publicationDate');
+
+      const firstYear = /^\d{4}$/.test(firstDate) ? Number(firstDate) : null;
+      const secondYear = /^\d{4}$/.test(secondDate) ? Number(secondDate) : null;
+
+      if (firstYear === null && secondYear === null) return 0;
+      if (firstYear === null) return 1;
+      if (secondYear === null) return -1;
+
+      return firstYear - secondYear;
+    }
+
     return descending ? -comparison : comparison;
   });
 }
