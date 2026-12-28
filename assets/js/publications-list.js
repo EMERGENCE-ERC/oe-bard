@@ -226,6 +226,58 @@ function appendPeriodicalReference(item, rows) {
   if (!pages.endsWith('.')) appendText(item, '.');
 }
 
+function appendChapterReference(item, rows) {
+  const { beforeTitle, afterTitle } = referenceCredits(rows);
+  const title = firstValue(rows, 'title') || 'Untitled publication';
+  const bookId = firstValue(rows, 'isInBook');
+  const pages = firstValue(rows, 'pages');
+
+  appendText(item, `${beforeTitle}‘${title}’${afterTitle}, in: `);
+
+  // Search the complete export, not just the filtered results.
+  const bookRows = bookId ? loadedPublications.get(bookId) : null;
+
+  if (!bookId) {
+    appendText(item, '[book not specified]');
+  } else if (!bookRows) {
+    appendText(item, `[book ${bookId} not in export]`);
+  } else {
+    const bookAuthors = joinNames(
+      namesForIds(idsForRole(bookRows, 'authorID'))
+    );
+
+    const bookEditors = joinNames(
+      namesForIds(idsForRole(bookRows, 'editorID'))
+    );
+
+    const bookTitle = firstValue(bookRows, 'title') || 'Untitled book';
+    const bookDate = firstValue(bookRows, 'publicationDate') || 'Date unknown';
+
+    if (bookAuthors) {
+      appendText(item, `${bookAuthors}, `);
+    }
+
+    const bookTitleElement = document.createElement('em');
+    bookTitleElement.textContent = bookTitle;
+    item.appendChild(bookTitleElement);
+
+    if (bookEditors) {
+      appendText(item, `, ed. ${bookEditors}`);
+    }
+
+    appendText(item, ` (${bookDate})`);
+  }
+
+if (pages) {
+  const pageLabel = /[-–—]/.test(pages) ? 'pp.' : 'p.';
+  appendText(item, `, ${pageLabel} ${pages}`);
+}
+
+if (!pages.endsWith('.')) {
+  appendText(item, '.');
+}
+}
+
 function createPublicationItem(id, rows) {
   const item = document.createElement('li');
 
@@ -247,6 +299,8 @@ function createPublicationItem(id, rows) {
     format === 'Note in Periodical'
   ) {
     appendPeriodicalReference(item, rows);
+  } else if (format === 'Chapter in Book') {
+    appendChapterReference(item, rows);
   } else {
     // Other formats retain the simple preview until their formatting is added.
     const title = firstValue(rows, 'title') || 'Untitled publication';
