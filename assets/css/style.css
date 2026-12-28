@@ -291,12 +291,10 @@ button:disabled:not(.current) {
   cursor: pointer;
 }
 
-/* Position the format list relative to its dropdown button */
 .format-dropdown {
   position: relative;
 }
 
-/* Make the button resemble the existing select field */
 .format-toggle {
   display: flex;
   align-items: center;
@@ -317,7 +315,6 @@ button:disabled:not(.current) {
   margin-left: 0.5rem;
 }
 
-/* Display the choices over the page, without moving other content */
 .format-options {
   position: absolute;
   z-index: 10;
@@ -384,4 +381,20 @@ button:disabled:not(.current) {
   width: auto;
   height: auto;
   margin: 0;
+}
+
+/* Publication list styles */
+
+.publication-display-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.publication-display-controls nav:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
 }

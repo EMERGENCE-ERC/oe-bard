@@ -1,5 +1,6 @@
 let loadedPublications = null;
 let currentPage = 1;
+let showAllResults = false;
 const publicationsPerPage = 50;
 
 function firstValue(rows, field) {
@@ -13,21 +14,20 @@ const formatValues = {
   'pamphlet': 'Pamphlet',
   'chapter-in-book': 'Chapter in Book',
   'article-in-periodical': 'Article in Periodical',
-  'note-in-periodical': 'Note in Periodical', 
+  'note-in-periodical': 'Note in Periodical',
   'dissertation': 'Dissertation',
   'other': 'Other'
 };
 
 function matchesSupportedFilters(rows, filters) {
+  // Language filter: match any selected language.
+  if (filters.language.length > 0) {
+    const matchesLanguage = rows.some(row =>
+      filters.language.includes((row.language || '').trim())
+    );
 
-// Language filter: match any selected language.
-if (filters.language.length > 0) {
-  const matchesLanguage = rows.some(row =>
-    filters.language.includes((row.language || '').trim())
-  );
-
-  if (!matchesLanguage) return false;
-}
+    if (!matchesLanguage) return false;
+  }
 
   // Date filter
   if (filters.dateFrom || filters.dateTo) {
@@ -53,16 +53,16 @@ if (filters.language.length > 0) {
     if (!matchesIndividual) return false;
   }
 
-// Format filter: match any selected format.
-if (filters.format.length > 0) {
-  const selectedFormats = filters.format.map(value => formatValues[value]);
+  // Format filter: match any selected format.
+  if (filters.format.length > 0) {
+    const selectedFormats = filters.format.map(value => formatValues[value]);
 
-  const matchesFormat = rows.some(row =>
-    selectedFormats.includes((row.format || '').trim())
-  );
+    const matchesFormat = rows.some(row =>
+      selectedFormats.includes((row.format || '').trim())
+    );
 
-  if (!matchesFormat) return false;
-}
+    if (!matchesFormat) return false;
+  }
 
   return true;
 }
@@ -85,8 +85,13 @@ function renderPublicationList() {
 
   currentPage = Math.min(currentPage, totalPages);
 
-  const startIndex = (currentPage - 1) * publicationsPerPage;
-  const preview = matches.slice(startIndex, startIndex + publicationsPerPage);
+  const startIndex = showAllResults
+    ? 0
+    : (currentPage - 1) * publicationsPerPage;
+
+  const preview = showAllResults
+    ? matches
+    : matches.slice(startIndex, startIndex + publicationsPerPage);
 
   list.replaceChildren();
 
@@ -105,17 +110,25 @@ function renderPublicationList() {
   status.textContent =
     `Showing ${firstShown}–${lastShown} of ${matches.length} publications ` +
     'matching the supported filters. ' +
-   'Currently, date, individual, language and format filters are connected.';
+    'Currently, date, individual, language and format filters are connected.';
 
   const pagination = document.getElementById('publication-pagination');
   const previousButton = document.getElementById('previous-page');
   const nextButton = document.getElementById('next-page');
   const pageIndicator = document.getElementById('page-indicator');
+  const showAllButton = document.getElementById('show-all-results');
 
-  pagination.hidden = totalPages <= 1;
+  pagination.hidden = showAllResults || totalPages <= 1;
   previousButton.disabled = currentPage === 1;
   nextButton.disabled = currentPage === totalPages;
   pageIndicator.textContent = `Page ${currentPage} of ${totalPages}`;
+
+  // Keep the button available in show-all mode, even if a filter
+  // reduces the number of results to 50 or fewer.
+  showAllButton.hidden = !showAllResults && matches.length <= publicationsPerPage;
+  showAllButton.textContent = showAllResults
+    ? 'Show 50 per page'
+    : 'Show all results';
 }
 
 // Update the list when applied filters change, including chip removal.
@@ -133,6 +146,12 @@ document.getElementById('previous-page').addEventListener('click', () => {
 
 document.getElementById('next-page').addEventListener('click', () => {
   currentPage++;
+  renderPublicationList();
+});
+
+document.getElementById('show-all-results').addEventListener('click', () => {
+  showAllResults = !showAllResults;
+  currentPage = 1;
   renderPublicationList();
 });
 
