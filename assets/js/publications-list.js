@@ -292,7 +292,7 @@ function createPublicationItem(id, rows) {
 
   const format = firstValue(rows, 'format');
 
-  if (format === 'Book') {
+    if (format === 'Book' || format === 'Other') { {
     appendBookReference(item, rows);
   } else if (
     format === 'Article in Periodical' ||
