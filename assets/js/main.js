@@ -1,4 +1,6 @@
-/* === NAVBAR INSERTION === */
+/*Basic script to insert navbar and footer on HTML pages */
+
+/* NAVBAR INSERTION */
 const loadSection = async (placeholderId, url, onLoaded) => {
   const placeholder = document.getElementById(placeholderId);
   if (!placeholder) return;
@@ -44,7 +46,8 @@ const applyNavbarOffset = () => {
 
 loadSection('navbar-placeholder', './assets/sections/navbar.html', applyNavbarOffset);
 
-/* === FOOTER INSERTION === */
+/* FOOTER INSERTION */
+
 loadSection('footer-placeholder', './assets/sections/footer.html');
 
 

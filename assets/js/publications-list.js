@@ -1,4 +1,6 @@
 let loadedPublications = null;
+let currentPage = 1;
+const publicationsPerPage = 50;
 
 function firstValue(rows, field) {
   const row = rows.find(item => (item[field] || '').trim());
@@ -76,7 +78,16 @@ function renderPublicationList() {
     ([id, rows]) => matchesSupportedFilters(rows, filters)
   );
 
-  const preview = matches.slice(0, 50);
+  const totalPages = Math.max(
+    1,
+    Math.ceil(matches.length / publicationsPerPage)
+  );
+
+  currentPage = Math.min(currentPage, totalPages);
+
+  const startIndex = (currentPage - 1) * publicationsPerPage;
+  const preview = matches.slice(startIndex, startIndex + publicationsPerPage);
+
   list.replaceChildren();
 
   for (const [id, rows] of preview) {
@@ -88,14 +99,42 @@ function renderPublicationList() {
     list.appendChild(item);
   }
 
+  const firstShown = matches.length === 0 ? 0 : startIndex + 1;
+  const lastShown = startIndex + preview.length;
+
   status.textContent =
-    `Showing ${preview.length} of ${matches.length} publications ` +
+    `Showing ${firstShown}–${lastShown} of ${matches.length} publications ` +
     'matching the supported filters. ' +
-    'Currently, date, individual, language and format filters are connected.';
+   'Currently, date, individual, language and format filters are connected.';
+
+  const pagination = document.getElementById('publication-pagination');
+  const previousButton = document.getElementById('previous-page');
+  const nextButton = document.getElementById('next-page');
+  const pageIndicator = document.getElementById('page-indicator');
+
+  pagination.hidden = totalPages <= 1;
+  previousButton.disabled = currentPage === 1;
+  nextButton.disabled = currentPage === totalPages;
+  pageIndicator.textContent = `Page ${currentPage} of ${totalPages}`;
 }
 
 // Update the list when applied filters change, including chip removal.
-document.addEventListener('filters:change', renderPublicationList);
+document.addEventListener('filters:change', () => {
+  currentPage = 1;
+  renderPublicationList();
+});
+
+document.getElementById('previous-page').addEventListener('click', () => {
+  if (currentPage > 1) {
+    currentPage--;
+    renderPublicationList();
+  }
+});
+
+document.getElementById('next-page').addEventListener('click', () => {
+  currentPage++;
+  renderPublicationList();
+});
 
 async function initialisePublicationList() {
   // Wait until the filter UI has had a chance to initialise.
