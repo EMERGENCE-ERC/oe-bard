@@ -1,15 +1,17 @@
+/* Shared data and display settings. */
 let loadedPublications = null;
 let individualNames = new Map();
 let currentPage = 1;
 let showAllResults = false;
 const publicationsPerPage = 50;
 
+/* Read the first non-empty value from a publication's rows. */
 function firstValue(rows, field) {
   const row = rows.find(item => (item[field] || '').trim());
   return row ? row[field].trim() : '';
 }
 
-// Get distinct IDs in their first-appearance order for a role.
+/* Collect distinct individual IDs in first-appearance order; this determines order in bibliography format. */
 function idsForRole(rows, field) {
   const ids = new Set();
 
@@ -21,8 +23,7 @@ function idsForRole(rows, field) {
   return Array.from(ids);
 }
 
-// Convert "Surname, Given Names" to "G. N. Surname" for the bibliography.
-// Names that do not follow this pattern are left unchanged.
+/* Convert "Surname, Given Names" to initials and surname for references. */
 function bibliographyName(name) {
   const parts = name.split(',');
   if (parts.length !== 2) return name;
@@ -32,14 +33,14 @@ function bibliographyName(name) {
   if (!surname || !givenNames) return name;
 
   const initials = givenNames.split(/\s+/).map(part => {
-    // Retain all initials if they are already written together, e.g. C.B.
+    /* Keep all initials already joined together, such as C.B. */
     if (/^(?:\p{L}\.){2,}$/u.test(part)) {
       return Array.from(part.matchAll(/\p{L}/gu), match =>
         `${match[0].toUpperCase()}.`
       ).join(' ');
     }
 
-    // Preserve a hyphen between the initials of a hyphenated given name.
+    /* Keep the hyphen in a hyphenated given name. */
     return part.split('-').map(segment => {
       const match = segment.match(/^\p{L}/u);
       return match ? `${match[0].toUpperCase()}.` : segment;
@@ -49,6 +50,7 @@ function bibliographyName(name) {
   return `${initials} ${surname}`;
 }
 
+/* Resolve IDs to bibliography names; show an ID if its name is missing. */
 function namesForIds(ids) {
   return ids.map(id => {
     const name = individualNames.get(id);
@@ -56,7 +58,7 @@ function namesForIds(ids) {
   });
 }
 
-// Join names with an ampersand before the final name.
+/* Join names with an ampersand before the final name. */
 function joinNames(names) {
   if (names.length <= 1) return names[0] || '';
   if (names.length === 2) return names.join(' & ');
@@ -64,13 +66,13 @@ function joinNames(names) {
   return `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`;
 }
 
-// Test whether two roles contain exactly the same individual IDs.
+/* Check whether two roles contain exactly the same individual IDs; this allows for creating something like Thorkelin (ed. and trans.)*/
 function sameIndividuals(firstIds, secondIds) {
   return firstIds.length === secondIds.length &&
     firstIds.every(id => secondIds.includes(id));
 }
 
-// Maps the format checkbox values to the values in publications.csv.
+/* Translate format filter values into publications.csv values. */
 const formatValues = {
   'book': 'Book',
   'pamphlet': 'Pamphlet',
@@ -81,8 +83,95 @@ const formatValues = {
   'other': 'Other'
 };
 
-function matchesSupportedFilters(rows, filters) {
-  // Language filter: match any selected language.
+/* Extract the year from an ID such as P1880.001. */
+function publicationYear(id) {
+  const match = id.match(/^P(\d{4})(?!\d)/);
+  return match ? Number(match[1]) : null;
+}
+
+/* Read the ID year and any valid month and day from publicationDate. */
+function publicationDateParts(id, rows) {
+  const year = publicationYear(id);
+  const date = firstValue(rows, 'publicationDate');
+
+  if (year === null) {
+    return { year: null, month: null, day: null };
+  }
+
+  /* Recognise YYYY-MM and YYYY-MM-DD. */
+  const match = date.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/);
+
+  if (!match || Number(match[1]) !== year) {
+    return { year, month: null, day: null };
+  }
+
+  const month = Number(match[2]);
+  const day = match[3] ? Number(match[3]) : null;
+
+  if (month < 1 || month > 12) {
+    return { year, month: null, day: null };
+  }
+
+  if (day !== null) {
+    const checkedDate = new Date(0);
+    checkedDate.setUTCFullYear(year, month - 1, day);
+
+    /* If the day is invalid, keep the valid year and month. */
+    if (
+      checkedDate.getUTCFullYear() !== year ||
+      checkedDate.getUTCMonth() !== month - 1 ||
+      checkedDate.getUTCDate() !== day
+    ) {
+      return { year, month, day: null };
+    }
+  }
+
+  return { year, month, day };
+}
+
+/* Compare two publication entries by year, month and day. */
+function comparePublicationDates(firstEntry, secondEntry, descending = false) {
+  const [firstId, firstRows] = firstEntry;
+  const [secondId, secondRows] = secondEntry;
+
+  const first = publicationDateParts(firstId, firstRows);
+  const second = publicationDateParts(secondId, secondRows);
+
+  /* Publications without a usable ID year always come last. */
+  if (first.year === null && second.year === null) return 0;
+  if (first.year === null) return 1;
+  if (second.year === null) return -1;
+
+  if (first.year !== second.year) {
+    return descending
+      ? second.year - first.year
+      : first.year - second.year;
+  }
+
+  /* Within a year, year-only dates come first. */
+  if (first.month === null && second.month === null) return 0;
+  if (first.month === null) return -1;
+  if (second.month === null) return 1;
+
+  if (first.month !== second.month) {
+    return descending
+      ? second.month - first.month
+      : first.month - second.month;
+  }
+
+  /* Within a month, month-only dates come first. */
+  if (first.day === null && second.day === null) return 0;
+  if (first.day === null) return -1;
+  if (second.day === null) return 1;
+
+  return descending
+    ? second.day - first.day
+    : first.day - second.day;
+}
+
+/* Match a publication against the currently connected filters. */
+function matchesSupportedFilters(id, rows, filters) {
+  /* Language: match any selected language. */
   if (filters.language.length > 0) {
     const matchesLanguage = rows.some(row =>
       filters.language.includes((row.language || '').trim())
@@ -91,21 +180,16 @@ function matchesSupportedFilters(rows, filters) {
     if (!matchesLanguage) return false;
   }
 
-  // Date filter
+  /* Date: use the year from the publication ID. */
   if (filters.dateFrom || filters.dateTo) {
-    const date = firstValue(rows, 'publicationDate');
+    const year = publicationYear(id);
 
-    // A publication without a valid year cannot match a date filter.
-    if (!/^\d{4}$/.test(date)) return false;
-
-    const year = Number(date);
-
+    if (year === null) return false;
     if (filters.dateFrom && year < Number(filters.dateFrom)) return false;
     if (filters.dateTo && year > Number(filters.dateTo)) return false;
   }
 
-  // Match any selected person in any supported role.
-  // translatorID will be used when that field is present in the export.
+  /* Individual: match any selected person in the supported roles. */
   if (filters.individual.length > 0) {
     const matchesIndividual = rows.some(row =>
       ['authorID', 'editorID', 'translatorID', 'contributorID'].some(field =>
@@ -116,10 +200,9 @@ function matchesSupportedFilters(rows, filters) {
     if (!matchesIndividual) return false;
   }
 
-  // Format filter: match any selected format.
+  /* Format: match any selected format. */
   if (filters.format.length > 0) {
     const selectedFormats = filters.format.map(value => formatValues[value]);
-
     const matchesFormat = rows.some(row =>
       selectedFormats.includes((row.format || '').trim())
     );
@@ -130,12 +213,12 @@ function matchesSupportedFilters(rows, filters) {
   return true;
 }
 
+/* Add plain text safely to a bibliography item. */
 function appendText(element, text) {
   element.appendChild(document.createTextNode(text));
 }
 
-// Produce the agreed author/editor/translator text around a title.
-// Unspecified combinations use explicit role labels for now.
+/* Build the author, editor and translator text around a title. */
 function referenceCredits(rows) {
   const authorIds = idsForRole(rows, 'authorID');
   const editorIds = idsForRole(rows, 'editorID');
@@ -168,8 +251,7 @@ function referenceCredits(rows) {
     const label = editorIds.length === 1 ? 'ed. and trans.' : 'eds. and trans.';
     beforeTitle = `${editors} (${label}), `;
   } else if (authors || editors || translators) {
-    // Provisional fallback for combinations whose punctuation has not yet
-    // been agreed. No contributor role is included at this stage.
+    /* Label combinations without an agreed reference format for now. */
     const roles = [];
     if (authors) roles.push(`Authors: ${authors}`);
     if (editors) roles.push(`Editors: ${editors}`);
@@ -180,6 +262,7 @@ function referenceCredits(rows) {
   return { beforeTitle, afterTitle };
 }
 
+/* Format Book and Other references with italic titles. */
 function appendBookReference(item, rows) {
   const { beforeTitle, afterTitle } = referenceCredits(rows);
   const title = firstValue(rows, 'title') || 'Untitled publication';
@@ -194,6 +277,7 @@ function appendBookReference(item, rows) {
   appendText(item, `${afterTitle} (${date})`);
 }
 
+/* Format periodical articles and notes. */
 function appendPeriodicalReference(item, rows) {
   const { beforeTitle, afterTitle } = referenceCredits(rows);
   const title = firstValue(rows, 'title') || 'Untitled publication';
@@ -211,8 +295,8 @@ function appendPeriodicalReference(item, rows) {
     item.appendChild(periodicalElement);
   }
 
+  /* If the periodical name is missing, label the volume explicitly. */
   if (volume) {
-    // When the periodical is missing, identify the number as a volume.
     appendText(item, periodical ? ` ${volume}` : `, vol. ${volume}`);
   }
 
@@ -222,10 +306,10 @@ function appendPeriodicalReference(item, rows) {
     appendText(item, `: ${pages}`);
   }
 
-  // Avoid adding a second full stop if the pages already end in one.
   if (!pages.endsWith('.')) appendText(item, '.');
 }
 
+/* Format a chapter using its containing book from the complete export. */
 function appendChapterReference(item, rows) {
   const { beforeTitle, afterTitle } = referenceCredits(rows);
   const title = firstValue(rows, 'title') || 'Untitled publication';
@@ -234,7 +318,6 @@ function appendChapterReference(item, rows) {
 
   appendText(item, `${beforeTitle}‘${title}’${afterTitle}, in: `);
 
-  // Search the complete export, not just the filtered results.
   const bookRows = bookId ? loadedPublications.get(bookId) : null;
 
   if (!bookId) {
@@ -245,11 +328,9 @@ function appendChapterReference(item, rows) {
     const bookAuthors = joinNames(
       namesForIds(idsForRole(bookRows, 'authorID'))
     );
-
     const bookEditors = joinNames(
       namesForIds(idsForRole(bookRows, 'editorID'))
     );
-
     const bookTitle = firstValue(bookRows, 'title') || 'Untitled book';
     const bookDate = firstValue(bookRows, 'publicationDate') || 'Date unknown';
 
@@ -268,20 +349,21 @@ function appendChapterReference(item, rows) {
     appendText(item, ` (${bookDate})`);
   }
 
-if (pages) {
-  const pageLabel = /[-–—]/.test(pages) ? 'pp.' : 'p.';
-  appendText(item, `, ${pageLabel} ${pages}`);
+  /* Use p. for a single page and pp. for a range. */
+  if (pages) {
+    const pageLabel = /[-–—]/.test(pages) ? 'pp.' : 'p.';
+    appendText(item, `, ${pageLabel} ${pages}`);
+  }
+
+  if (!pages.endsWith('.')) {
+    appendText(item, '.');
+  }
 }
 
-if (!pages.endsWith('.')) {
-  appendText(item, '.');
-}
-}
-
+/* Create one list item and choose the formatter for its format. */
 function createPublicationItem(id, rows) {
   const item = document.createElement('li');
 
-  // Keep the publication ID at the start as a small, bold label.
   const idLabel = document.createElement('span');
   idLabel.textContent = id;
   idLabel.style.fontSize = '0.8em';
@@ -292,7 +374,7 @@ function createPublicationItem(id, rows) {
 
   const format = firstValue(rows, 'format');
 
-    if (format === 'Book' || format === 'Other') { {
+  if (format === 'Book' || format === 'Other') {
     appendBookReference(item, rows);
   } else if (
     format === 'Article in Periodical' ||
@@ -302,7 +384,7 @@ function createPublicationItem(id, rows) {
   } else if (format === 'Chapter in Book') {
     appendChapterReference(item, rows);
   } else {
-    // Other formats retain the simple preview until their formatting is added.
+    /* Formats without a dedicated formatter retain the simple preview. */
     const title = firstValue(rows, 'title') || 'Untitled publication';
     const date = firstValue(rows, 'publicationDate') || 'Date unknown';
     appendText(item, `${title} (${date})`);
@@ -311,13 +393,14 @@ function createPublicationItem(id, rows) {
   return item;
 }
 
+/* Compare surnames without case-sensitive ordering. */
 const surnameCollator = new Intl.Collator(undefined, {
   sensitivity: 'base',
   numeric: true
 });
 
+/* Select the first author, or the first editor or translator if needed. */
 function surnameForSorting(rows) {
-  // Use the first person in the first available role.
   const id =
     idsForRole(rows, 'authorID')[0] ||
     idsForRole(rows, 'editorID')[0] ||
@@ -328,59 +411,39 @@ function surnameForSorting(rows) {
   const name = individualNames.get(id);
   if (!name) return '';
 
-  // Names normally have the form "Surname, Given Names".
   return name.split(',')[0].trim();
 }
 
+/* Sort by date or surname, keeping missing values last. */
 function sortPublications(publications, sortBy) {
-  if (sortBy === 'export') return;
-
   const isDateSort = sortBy.startsWith('date-');
   const descending = sortBy.endsWith('-desc');
 
-  publications.sort(([, firstRows], [, secondRows]) => {
-    let first;
-    let second;
-
+  publications.sort((firstEntry, secondEntry) => {
     if (isDateSort) {
-      const firstDate = firstValue(firstRows, 'publicationDate');
-      const secondDate = firstValue(secondRows, 'publicationDate');
-
-      first = /^\d{4}$/.test(firstDate) ? Number(firstDate) : null;
-      second = /^\d{4}$/.test(secondDate) ? Number(secondDate) : null;
-    } else {
-      first = surnameForSorting(firstRows) || null;
-      second = surnameForSorting(secondRows) || null;
+      return comparePublicationDates(firstEntry, secondEntry, descending);
     }
 
-    // Keep missing values at the end in either direction.
-    if (first === null && second === null) return 0;
-    if (first === null) return 1;
-    if (second === null) return -1;
+    const firstSurname = surnameForSorting(firstEntry[1]) || null;
+    const secondSurname = surnameForSorting(secondEntry[1]) || null;
 
-    const comparison = isDateSort
-      ? first - second
-      : surnameCollator.compare(first, second);
+    /* Publications without a usable surname always come last. */
+    if (firstSurname === null && secondSurname === null) return 0;
+    if (firstSurname === null) return 1;
+    if (secondSurname === null) return -1;
 
-    // For the same surname, sort by year from old to new.
-    if (!isDateSort && comparison === 0) {
-      const firstDate = firstValue(firstRows, 'publicationDate');
-      const secondDate = firstValue(secondRows, 'publicationDate');
+    const comparison = surnameCollator.compare(firstSurname, secondSurname);
 
-      const firstYear = /^\d{4}$/.test(firstDate) ? Number(firstDate) : null;
-      const secondYear = /^\d{4}$/.test(secondDate) ? Number(secondDate) : null;
-
-      if (firstYear === null && secondYear === null) return 0;
-      if (firstYear === null) return 1;
-      if (secondYear === null) return -1;
-
-      return firstYear - secondYear;
+    if (comparison !== 0) {
+      return descending ? -comparison : comparison;
     }
 
-    return descending ? -comparison : comparison;
+    /* Within the same surname, sort dates from old to new. */
+    return comparePublicationDates(firstEntry, secondEntry);
   });
 }
 
+/* Filter and sort results, then render the current page or all results. */
 function renderPublicationList() {
   if (!loadedPublications || !window.ExplorerFilters) return;
 
@@ -389,7 +452,7 @@ function renderPublicationList() {
   const filters = window.ExplorerFilters.getState();
 
   const matches = Array.from(loadedPublications.entries()).filter(
-    ([id, rows]) => matchesSupportedFilters(rows, filters)
+    ([id, rows]) => matchesSupportedFilters(id, rows, filters)
   );
 
   const sortBy = document.getElementById('publication-sort').value;
@@ -424,6 +487,7 @@ function renderPublicationList() {
     'matching the supported filters. ' +
     'Currently, date, individual, language and format filters are connected.';
 
+  /* Update pagination and the show-all toggle. */
   const pagination = document.getElementById('publication-pagination');
   const previousButton = document.getElementById('previous-page');
   const nextButton = document.getElementById('next-page');
@@ -435,20 +499,20 @@ function renderPublicationList() {
   nextButton.disabled = currentPage === totalPages;
   pageIndicator.textContent = `Page ${currentPage} of ${totalPages}`;
 
-  // Keep the button available in show-all mode, even if a filter
-  // reduces the number of results to 50 or fewer.
+  /* Keep the toggle available in show-all mode even after filtering. */
   showAllButton.hidden = !showAllResults && matches.length <= publicationsPerPage;
   showAllButton.textContent = showAllResults
     ? 'Show 50 per page'
     : 'Show all results';
 }
 
-// Update the list when applied filters change, including chip removal.
+/* Redraw when applied filters change, including chip removal. */
 document.addEventListener('filters:change', () => {
   currentPage = 1;
   renderPublicationList();
 });
 
+/* Connect the previous and next page buttons. */
 document.getElementById('previous-page').addEventListener('click', () => {
   if (currentPage > 1) {
     currentPage--;
@@ -461,20 +525,21 @@ document.getElementById('next-page').addEventListener('click', () => {
   renderPublicationList();
 });
 
+/* Switch between paginated and show-all modes. */
 document.getElementById('show-all-results').addEventListener('click', () => {
   showAllResults = !showAllResults;
   currentPage = 1;
   renderPublicationList();
 });
 
+/* Re-sort applied results and return to page one. */
 document.getElementById('publication-sort').addEventListener('change', () => {
   currentPage = 1;
   renderPublicationList();
 });
 
+/* Load shared data and initialise the publication list. */
 async function initialisePublicationList() {
-  // Wait until the filter UI has had a chance to initialise and expose
-  // its shared individuals promise.
   if (document.readyState === 'loading') {
     await new Promise(resolve => {
       document.addEventListener('DOMContentLoaded', resolve, { once: true });
