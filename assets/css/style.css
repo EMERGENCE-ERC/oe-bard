@@ -266,7 +266,7 @@ button {
       color: #252b31;
 }
 
-button.current, button.filter-clear-all, button#apply-filters { 
+button.current, button.filter-clear-all, button#apply-filters, button#show-all-results { 
   color: #fff; 
   background: var(--color-blue); 
   border-color: var(--color-blue); 
@@ -385,16 +385,20 @@ button:disabled:not(.current) {
 
 /* Publication list styles */
 
-.publication-display-controls {
+#publication-pagination:not([hidden]) {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  justify-content: space-between;
   gap: 0.75rem;
+  margin: 1rem 0;
 }
 
-.publication-display-controls nav:not([hidden]) {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+#publication-pagination button,
+.publication-display-controls button {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.85rem;
+}
+
+.publication-display-controls {
+  text-align: right;
 }
