@@ -1,4 +1,5 @@
 let loadedPublications = null;
+let individualNames = new Map();
 let currentPage = 1;
 let showAllResults = false;
 const publicationsPerPage = 50;
@@ -6,6 +7,36 @@ const publicationsPerPage = 50;
 function firstValue(rows, field) {
   const row = rows.find(item => (item[field] || '').trim());
   return row ? row[field].trim() : '';
+}
+
+// Get distinct IDs in their first-appearance order for a role.
+function idsForRole(rows, field) {
+  const ids = new Set();
+
+  for (const row of rows) {
+    const id = (row[field] || '').trim();
+    if (id) ids.add(id);
+  }
+
+  return Array.from(ids);
+}
+
+function namesForIds(ids) {
+  return ids.map(id => individualNames.get(id) || `[${id}]`);
+}
+
+// Join names with an ampersand before the final name.
+function joinNames(names) {
+  if (names.length <= 1) return names[0] || '';
+  if (names.length === 2) return names.join(' & ');
+
+  return `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`;
+}
+
+// Test whether two roles contain exactly the same individual IDs.
+function sameIndividuals(firstIds, secondIds) {
+  return firstIds.length === secondIds.length &&
+    firstIds.every(id => secondIds.includes(id));
 }
 
 // Maps the format checkbox values to the values in publications.csv.
@@ -42,10 +73,11 @@ function matchesSupportedFilters(rows, filters) {
     if (filters.dateTo && year > Number(filters.dateTo)) return false;
   }
 
-  // Individual filter: match any selected person in any of the three roles.
+  // Match any selected person in any supported role.
+  // translatorID will be used when that field is present in the export.
   if (filters.individual.length > 0) {
     const matchesIndividual = rows.some(row =>
-      ['authorID', 'editorID', 'contributorID'].some(field =>
+      ['authorID', 'editorID', 'translatorID', 'contributorID'].some(field =>
         filters.individual.includes((row[field] || '').trim())
       )
     );
@@ -65,6 +97,90 @@ function matchesSupportedFilters(rows, filters) {
   }
 
   return true;
+}
+
+function appendText(element, text) {
+  element.appendChild(document.createTextNode(text));
+}
+
+// Format the agreed author/editor/translator combinations for books.
+// Other combinations are shown with explicit role labels for now.
+function appendBookReference(item, rows) {
+  const authorIds = idsForRole(rows, 'authorID');
+  const editorIds = idsForRole(rows, 'editorID');
+  const translatorIds = idsForRole(rows, 'translatorID');
+
+  const authors = joinNames(namesForIds(authorIds));
+  const editors = joinNames(namesForIds(editorIds));
+  const translators = joinNames(namesForIds(translatorIds));
+  const title = firstValue(rows, 'title') || 'Untitled publication';
+  const date = firstValue(rows, 'publicationDate') || 'Date unknown';
+
+  let beforeTitle = '';
+  let afterTitle = '';
+
+  if (authors && !editors && !translators) {
+    beforeTitle = `${authors}, `;
+  } else if (!authors && editors && !translators) {
+    const label = editorIds.length === 1 ? 'ed.' : 'eds.';
+    beforeTitle = `${editors} (${label}), `;
+  } else if (!authors && !editors && translators) {
+    beforeTitle = `${translators} (trans.), `;
+  } else if (authors && editors && !translators) {
+    beforeTitle = `${authors}, `;
+    afterTitle = `, ed. ${editors}`;
+  } else if (authors && !editors && translators) {
+    beforeTitle = `${authors}, `;
+    afterTitle = `, trans. ${translators}`;
+  } else if (
+    !authors && editors && translators &&
+    sameIndividuals(editorIds, translatorIds)
+  ) {
+    const label = editorIds.length === 1 ? 'ed. and trans.' : 'eds. and trans.';
+    beforeTitle = `${editors} (${label}), `;
+  } else if (authors || editors || translators) {
+    // Provisional fallback for combinations whose punctuation has not yet
+    // been agreed. No contributor role is included at this stage.
+    const roles = [];
+    if (authors) roles.push(`Authors: ${authors}`);
+    if (editors) roles.push(`Editors: ${editors}`);
+    if (translators) roles.push(`Translators: ${translators}`);
+    beforeTitle = `${roles.join('; ')}; `;
+  }
+
+  appendText(item, beforeTitle);
+
+  const titleElement = document.createElement('em');
+  titleElement.textContent = title;
+  item.appendChild(titleElement);
+
+  appendText(item, `${afterTitle} (${date})`);
+}
+
+function createPublicationItem(id, rows) {
+  const item = document.createElement('li');
+
+  // Keep the publication ID at the start as a small, bold label.
+  const idLabel = document.createElement('span');
+  idLabel.textContent = id;
+  idLabel.style.fontSize = '0.8em';
+  idLabel.style.fontWeight = 'bold';
+  idLabel.style.verticalAlign = 'middle';
+  idLabel.style.marginRight = '0.5em';
+  item.appendChild(idLabel);
+
+  const format = firstValue(rows, 'format');
+
+  if (format === 'Book') {
+    appendBookReference(item, rows);
+  } else {
+    // Other formats retain the simple preview until their formatting is added.
+    const title = firstValue(rows, 'title') || 'Untitled publication';
+    const date = firstValue(rows, 'publicationDate') || 'Date unknown';
+    appendText(item, `${title} (${date})`);
+  }
+
+  return item;
 }
 
 function renderPublicationList() {
@@ -96,12 +212,7 @@ function renderPublicationList() {
   list.replaceChildren();
 
   for (const [id, rows] of preview) {
-    const title = firstValue(rows, 'title') || 'Untitled publication';
-    const date = firstValue(rows, 'publicationDate') || 'Date unknown';
-
-    const item = document.createElement('li');
-    item.textContent = `${title} (${date}) — ${id}`;
-    list.appendChild(item);
+    list.appendChild(createPublicationItem(id, rows));
   }
 
   const firstShown = matches.length === 0 ? 0 : startIndex + 1;
@@ -156,7 +267,8 @@ document.getElementById('show-all-results').addEventListener('click', () => {
 });
 
 async function initialisePublicationList() {
-  // Wait until the filter UI has had a chance to initialise.
+  // Wait until the filter UI has had a chance to initialise and expose
+  // its shared individuals promise.
   if (document.readyState === 'loading') {
     await new Promise(resolve => {
       document.addEventListener('DOMContentLoaded', resolve, { once: true });
@@ -164,7 +276,14 @@ async function initialisePublicationList() {
   }
 
   const status = document.getElementById('publication-list-status');
-  loadedPublications = await window.OEBardPublicationsReady;
+
+  try {
+    loadedPublications = await window.OEBardPublicationsReady;
+  } catch (error) {
+    console.error('Could not load publications:', error);
+    status.textContent = 'Publications could not be loaded.';
+    return;
+  }
 
   if (!loadedPublications) {
     status.textContent = 'Publications could not be loaded.';
@@ -174,6 +293,20 @@ async function initialisePublicationList() {
   if (!window.ExplorerFilters) {
     status.textContent = 'The filters could not be initialised.';
     return;
+  }
+
+  try {
+    const individuals = await window.OEBardIndividualsReady;
+
+    if (Array.isArray(individuals)) {
+      individualNames = new Map(
+        individuals.map(individual => [individual.id, individual.name])
+      );
+    } else {
+      console.warn('Individual names are unavailable; IDs will be shown instead.');
+    }
+  } catch (error) {
+    console.warn('Could not load individual names; IDs will be shown instead.', error);
   }
 
   renderPublicationList();

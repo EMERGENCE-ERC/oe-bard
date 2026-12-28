@@ -409,3 +409,9 @@ button:disabled:not(.current) {
   padding: 0.3rem 0.65rem;
   font-size: 0.85rem;
 }
+
+.publication-id {
+  font-size: 0.75em;
+  font-weight: bold;
+  vertical-align: middle;
+}

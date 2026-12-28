@@ -636,15 +636,17 @@
         input.disabled = false;
 
         console.log(`Loaded ${individuals.length} individuals.`);
+        return individuals;
       } catch (error) {
         console.error('Could not load individuals:', error);
         input.placeholder = 'Individuals could not be loaded';
+        return null;
       }
     }
 
-    updateFilters();
-    loadIndividuals();
-    loadLanguageOptions();
+  updateFilters();
+  window.OEBardIndividualsReady = loadIndividuals();
+  loadLanguageOptions();
   }
 
   if (document.readyState === 'loading') {
