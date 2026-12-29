@@ -36,6 +36,8 @@ async function initialisePublicationPage() {
     details.hidden = false;
     document.title = `${id} | OE-BaRD`;
 
+    renderPublicationDetails(rows);
+    
         /* Use IDs as a fallback if individual names cannot be loaded. */
     let individuals = null;
 
@@ -46,7 +48,7 @@ async function initialisePublicationPage() {
     }
 
     renderPublicationPeople(rows, individuals);
-    
+
   } catch (error) {
     console.error('Could not display publication:', error);
     status.textContent = 'Publication data could not be loaded.';
@@ -96,6 +98,72 @@ function renderPublicationPeople(rows, individuals) {
     }
 
     container.append(label, value);
+  }
+}
+
+/* Show format, language, notices and notes. */
+function renderPublicationDetails(rows) {
+  const metadata = document.getElementById('publication-metadata');
+  const notices = document.getElementById('publication-notices');
+  const notes = document.getElementById('publication-notes');
+
+  metadata.replaceChildren();
+  notices.replaceChildren();
+  notes.replaceChildren();
+
+  /* Collect distinct non-empty values in export order. */
+  function valuesFor(field) {
+    return Array.from(new Set(
+      rows.map(row => (row[field] || '').trim()).filter(Boolean)
+    ));
+  }
+
+  for (const field of [
+    { key: 'format', label: 'Format' },
+    { key: 'language', label: 'Language' }
+  ]) {
+    const values = valuesFor(field.key);
+    if (values.length === 0) continue;
+
+    const label = document.createElement('dt');
+    label.textContent = field.label;
+
+    const value = document.createElement('dd');
+    value.textContent = values.join(', ');
+
+    metadata.append(label, value);
+  }
+
+  /* Add an italic notice when its condition is met. */
+  function addNotice(text) {
+    const paragraph = document.createElement('p');
+    const italic = document.createElement('em');
+    italic.textContent = text;
+    paragraph.appendChild(italic);
+    notices.appendChild(paragraph);
+  }
+
+  if (valuesFor('mainSubjectOE').some(value => value.toLowerCase() === 'no')) {
+    addNotice('Main subject is not Old English (see Notes)');
+  }
+
+  if (valuesFor('isArtisticEngagement').some(value => value.toLowerCase() === 'true')) {
+    addNotice('This publication is classified as an artistic engagement (see Notes)');
+  }
+
+  const noteValues = valuesFor('notes');
+
+  if (noteValues.length > 0) {
+    const label = document.createElement('dt');
+    label.textContent = 'Notes';
+    notes.appendChild(label);
+
+    for (const text of noteValues) {
+      const value = document.createElement('dd');
+      value.textContent = text;
+      value.style.whiteSpace = 'pre-wrap';
+      notes.appendChild(value);
+    }
   }
 }
 
