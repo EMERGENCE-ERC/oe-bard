@@ -40,6 +40,8 @@ async function initialisePublicationPage() {
 
     renderDigitalVersions(rows);
 
+    renderBibliographyIds(rows);
+
         /* Use IDs as a fallback if individual names cannot be loaded. */
     let individuals = null;
 
@@ -205,6 +207,38 @@ function renderDigitalVersions(rows) {
 
     container.appendChild(detail);
   });
+}
+
+function renderBibliographyIds(rows) {
+  const container = document.getElementById('publication-bibliography-ids');
+  container.replaceChildren();
+
+  const sources = [
+    { field: 'greenfieldRobinsonID', name: 'Greenfield & Robinson' },
+    { field: 'kennedyID', name: 'Kennedy' },
+    { field: 'remleyID', name: 'Remley' }
+  ];
+
+  const references = sources.flatMap(source => {
+    const ids = [...new Set(
+      rows.map(row => (row[source.field] || '').trim()).filter(Boolean)
+    )];
+
+    if (ids.length === 0) return [];
+
+    const label = ids.length === 1 ? 'no.' : 'nos.';
+    return [`${source.name}, ${label} ${ids.join(', ')}`];
+  });
+
+  if (references.length === 0) return;
+
+  const label = document.createElement('dt');
+  label.textContent = 'Other bibliography IDs';
+
+  const detail = document.createElement('dd');
+  detail.textContent = references.join('; ');
+
+  container.append(label, detail);
 }
 
 initialisePublicationPage();
