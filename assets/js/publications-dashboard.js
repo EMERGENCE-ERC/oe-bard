@@ -67,33 +67,56 @@
       if (!showDashboard) renderVersion++;
     }
 
-    function makeTimeline(entries) {
-      const counts = new Map();
-      let withoutYear = 0;
-      const byDecade = interval.value === 'decade';
+function makeTimeline(entries) {
+  const counts = new Map();
+  let withoutYear = 0;
+  let outsideRange = 0;
+  const byDecade = interval.value === 'decade';
 
-      for (const [id] of entries) {
-        const year = window.OEBardPublicationList.publicationYear(id);
-        if (year === null) {
-          withoutYear++;
-          continue;
-        }
-        const period = byDecade ? Math.floor(year / 10) * 10 : year;
-        counts.set(period, (counts.get(period) || 0) + 1);
-      }
+  for (const [id] of entries) {
+    const year = window.OEBardPublicationList.publicationYear(id);
 
-      const periods = [...counts.keys()].sort((a, b) => a - b);
-      if (!periods.length) return { labels: [], values: [], withoutYear };
-
-      const labels = [];
-      const values = [];
-      const step = byDecade ? 10 : 1;
-      for (let period = periods[0]; period <= periods[periods.length - 1]; period += step) {
-        labels.push(byDecade ? `${period}–${period + 9}` : String(period));
-        values.push(counts.get(period) || 0);
-      }
-      return { labels, values, withoutYear };
+    if (year === null) {
+      withoutYear++;
+      continue;
     }
+
+    if (year < 1786 || year > 1914) {
+      outsideRange++;
+      continue;
+    }
+
+    const period = byDecade ? Math.floor(year / 10) * 10 : year;
+    counts.set(period, (counts.get(period) || 0) + 1);
+  }
+
+  const labels = [];
+  const values = [];
+
+  if (byDecade) {
+    for (let decade = 1780; decade <= 1910; decade += 10) {
+      let label;
+
+      if (decade === 1780) {
+        label = '1786–1789';
+      } else if (decade === 1910) {
+        label = '1910–1914';
+      } else {
+        label = `${decade}s`;
+      }
+
+      labels.push(label);
+      values.push(counts.get(decade) || 0);
+    }
+  } else {
+    for (let year = 1786; year <= 1914; year++) {
+      labels.push(String(year));
+      values.push(counts.get(year) || 0);
+    }
+  }
+
+  return { labels, values, withoutYear, outsideRange };
+}
 
     function renderTable(labels, values) {
       tableBody.replaceChildren();
@@ -125,24 +148,19 @@
         }
 
         const entries = window.ExplorerPublicationResults.getEntries();
-        const { labels, values, withoutYear } = makeTimeline(entries);
-        renderTable(labels, values);
-        table.hidden = labels.length === 0;
+        const { labels, values, withoutYear, outsideRange } = makeTimeline(entries);
+renderTable(labels, values);
+table.hidden = false;
 
-        const omitted = withoutYear
-          ? ` ${withoutYear} publication${withoutYear === 1 ? '' : 's'} without a valid year in the ID could not be plotted.`
-          : '';
+let omitted = '';
 
-        if (labels.length === 0) {
-          if (chart) chart.destroy();
-          chart = null;
-          chartContainer.hidden = true;
-          status.textContent = entries.length === 0
-            ? 'No publications match the applied filters.'
-            : `No matching publications have a valid year in their ID.${omitted}`;
-          dirty = false;
-          return;
-        }
+if (withoutYear) {
+  omitted += ` ${withoutYear} publication${withoutYear === 1 ? '' : 's'} without a valid year in the ID could not be plotted.`;
+}
+
+if (outsideRange) {
+  omitted += ` ${outsideRange} publication${outsideRange === 1 ? '' : 's'} outside 1786–1914 could not be plotted.`;
+}
 
         chartContainer.hidden = false;
         try {
