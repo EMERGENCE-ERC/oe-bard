@@ -9,14 +9,17 @@
     const listPanel = document.getElementById('publication-list-panel');
     const dashboardPanel = document.getElementById('dashboard-panel');
     const interval = document.getElementById('timeline-interval');
+    const split = document.getElementById('timeline-split');
     const status = document.getElementById('timeline-status');
     const chartContainer = document.getElementById('timeline-chart-container');
     const canvas = document.getElementById('timeline-chart');
     const table = document.getElementById('timeline-table');
+    const tableHead = table?.querySelector('thead tr');
     const tableBody = table?.querySelector('tbody');
 
     if ([listButton, dashboardButton, listPanel, dashboardPanel, interval,
-      status, chartContainer, canvas, table, tableBody].some(element => !element)) {
+      split, status, chartContainer, canvas, table, tableHead, tableBody]
+      .some(element => !element)) {
       console.error('The dashboard is missing one or more elements.');
       return;
     }
@@ -25,8 +28,10 @@
     let chartLibraryPromise = null;
     let renderVersion = 0;
     let dirty = true;
+    let allLanguages = null;
+    const colors = ['#375f7d', '#b45309', '#15803d', '#b91c1c', '#7e22ce', '#0f766e', '#be185d', '#4d7c0f'];
 
-    /* Load Chart.js only when a non-empty timeline is first needed. */
+    /* Load Chart.js only when a timeline is first needed. */
     function loadChartLibrary() {
       if (window.Chart) return Promise.resolve();
       if (chartLibraryPromise) return chartLibraryPromise;
@@ -67,44 +72,122 @@
       if (!showDashboard) renderVersion++;
     }
 
-    function makeTimeline(entries) {
-      const counts = new Map();
-      let withoutYear = 0;
-      const byDecade = interval.value === 'decade';
+    /* Count each distinct language only once per publication. */
+    function languagesForPublication(rows) {
+      const languages = new Set();
+      for (const row of rows) {
+        const language = (row.language || '').trim();
+        if (language) languages.add(language);
+      }
+      if (languages.size === 0) languages.add('');
+      return languages;
+    }
 
-      for (const [id] of entries) {
+    function languageLabel(language) {
+      return language || 'Not specified';
+    }
+
+    /* Use the applied language filters, or every language in the export. */
+    function languagesForTimeline(publications) {
+      if (allLanguages === null) {
+        const languages = new Set();
+        for (const rows of publications.values()) {
+          for (const language of languagesForPublication(rows)) languages.add(language);
+        }
+        allLanguages = [...languages].sort((a, b) => {
+          if (a === '') return b === '' ? 0 : 1;
+          if (b === '') return -1;
+          return a.localeCompare(b);
+        });
+      }
+
+      const selected = window.ExplorerFilters.getState().language;
+      return selected.length ? [...selected] : allLanguages.slice();
+    }
+
+    function makeTimeline(entries, publications) {
+      const byDecade = interval.value === 'decade';
+      const byLanguage = split.value === 'language';
+      const labels = [];
+      const periods = [];
+      let withoutYear = 0;
+      let outsideRange = 0;
+
+      if (byDecade) {
+        for (let decade = 1780; decade <= 1910; decade += 10) {
+          periods.push(decade);
+          labels.push(decade === 1780 ? '1786–1789' :
+            decade === 1910 ? '1910–1914' : `${decade}s`);
+        }
+      } else {
+        for (let year = 1786; year <= 1914; year++) {
+          periods.push(year);
+          labels.push(String(year));
+        }
+      }
+
+      const periodIndexes = new Map(periods.map((period, index) => [period, index]));
+      const keys = byLanguage ? languagesForTimeline(publications) : [null];
+      const series = keys.map(key => ({
+        key,
+        label: key === null ? 'Publications' : languageLabel(key),
+        values: periods.map(() => 0)
+      }));
+      const seriesByKey = new Map(series.map(item => [item.key, item]));
+
+      for (const [id, rows] of entries) {
         const year = window.OEBardPublicationList.publicationYear(id);
         if (year === null) {
           withoutYear++;
           continue;
         }
+        if (year < 1786 || year > 1914) {
+          outsideRange++;
+          continue;
+        }
         const period = byDecade ? Math.floor(year / 10) * 10 : year;
-        counts.set(period, (counts.get(period) || 0) + 1);
-      }
+        const index = periodIndexes.get(period);
 
-      const periods = [...counts.keys()].sort((a, b) => a - b);
-      if (!periods.length) return { labels: [], values: [], withoutYear };
-
-      const labels = [];
-      const values = [];
-      const step = byDecade ? 10 : 1;
-      for (let period = periods[0]; period <= periods[periods.length - 1]; period += step) {
-        labels.push(byDecade ? `${period}–${period + 9}` : String(period));
-        values.push(counts.get(period) || 0);
+        if (byLanguage) {
+          for (const language of languagesForPublication(rows)) {
+            const item = seriesByKey.get(language);
+            if (item) item.values[index]++;
+          }
+        } else {
+          series[0].values[index]++;
+        }
       }
-      return { labels, values, withoutYear };
+      return { labels, series, withoutYear, outsideRange };
     }
 
-    function renderTable(labels, values) {
+    /* The table provides the same figures as the chart. */
+    function renderTable(labels, series) {
+      tableHead.replaceChildren();
       tableBody.replaceChildren();
+
+      const periodHeading = document.createElement('th');
+      periodHeading.scope = 'col';
+      periodHeading.textContent = 'Period';
+      tableHead.appendChild(periodHeading);
+
+      for (const item of series) {
+        const heading = document.createElement('th');
+        heading.scope = 'col';
+        heading.textContent = item.label;
+        tableHead.appendChild(heading);
+      }
+
       labels.forEach((label, index) => {
         const row = document.createElement('tr');
         const periodCell = document.createElement('th');
-        const countCell = document.createElement('td');
         periodCell.scope = 'row';
         periodCell.textContent = label;
-        countCell.textContent = String(values[index]);
-        row.append(periodCell, countCell);
+        row.appendChild(periodCell);
+        for (const item of series) {
+          const countCell = document.createElement('td');
+          countCell.textContent = String(item.values[index]);
+          row.appendChild(countCell);
+        }
         tableBody.appendChild(row);
       });
     }
@@ -120,30 +203,32 @@
         ]);
         if (version !== renderVersion || dashboardPanel.hidden) return;
         if (!publications || !window.ExplorerPublicationResults ||
-            !window.OEBardPublicationList) {
+            !window.OEBardPublicationList || !window.ExplorerFilters) {
           throw new Error('Publication results are not available.');
         }
 
         const entries = window.ExplorerPublicationResults.getEntries();
-        const { labels, values, withoutYear } = makeTimeline(entries);
-        renderTable(labels, values);
-        table.hidden = labels.length === 0;
+        const { labels, series, withoutYear, outsideRange } = makeTimeline(entries, publications);
+        let omitted = '';
+        if (withoutYear) {
+          omitted += ` ${withoutYear} publication${withoutYear === 1 ? '' : 's'} without a valid year in the ID could not be plotted.`;
+        }
+        if (outsideRange) {
+          omitted += ` ${outsideRange} publication${outsideRange === 1 ? '' : 's'} outside 1786–1914 could not be plotted.`;
+        }
 
-        const omitted = withoutYear
-          ? ` ${withoutYear} publication${withoutYear === 1 ? '' : 's'} without a valid year in the ID could not be plotted.`
-          : '';
-
-        if (labels.length === 0) {
+        if (series.length === 0) {
           if (chart) chart.destroy();
           chart = null;
           chartContainer.hidden = true;
-          status.textContent = entries.length === 0
-            ? 'No publications match the applied filters.'
-            : `No matching publications have a valid year in their ID.${omitted}`;
+          table.hidden = true;
+          status.textContent = `No languages are available in the publication data.${omitted}`;
           dirty = false;
           return;
         }
 
+        renderTable(labels, series);
+        table.hidden = false;
         chartContainer.hidden = false;
         try {
           await loadChartLibrary();
@@ -158,27 +243,36 @@
         if (version !== renderVersion || dashboardPanel.hidden) return;
 
         if (chart) chart.destroy();
+        chart = null;
+        const byLanguage = split.value === 'language';
         chart = new window.Chart(canvas, {
-          type: 'bar',
+          type: byLanguage ? 'line' : 'bar',
           data: {
             labels,
-            datasets: [{
-              label: 'Publications',
-              data: values,
-              backgroundColor: '#375f7d'
-            }]
+            datasets: series.map((item, index) => ({
+              label: item.label,
+              data: item.values,
+              backgroundColor: colors[index % colors.length],
+              borderColor: colors[index % colors.length],
+              borderWidth: 2,
+              pointRadius: byLanguage ? 2 : 0,
+              tension: 0
+            }))
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
+            plugins: { legend: { display: byLanguage } },
             scales: {
               x: { title: { display: true, text: interval.value === 'decade' ? 'Decade' : 'Year' } },
               y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: 'Publications' } }
             }
           }
         });
-        status.textContent = `${entries.length} matching publication${entries.length === 1 ? '' : 's'}.${omitted}`;
+        const explanation = byLanguage
+          ? ' A publication with multiple languages is counted once in each displayed language.'
+          : '';
+        status.textContent = `${entries.length} matching publication${entries.length === 1 ? '' : 's'}.${omitted}${explanation}`;
         dirty = false;
       } catch (error) {
         if (version !== renderVersion || dashboardPanel.hidden) return;
@@ -193,6 +287,10 @@
     listButton.addEventListener('click', () => showView(false));
     dashboardButton.addEventListener('click', () => showView(true));
     interval.addEventListener('change', () => {
+      dirty = true;
+      if (!dashboardPanel.hidden) renderTimeline();
+    });
+    split.addEventListener('change', () => {
       dirty = true;
       if (!dashboardPanel.hidden) renderTimeline();
     });
