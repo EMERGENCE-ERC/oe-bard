@@ -268,7 +268,7 @@ button {
       color: #252b31;
 }
 
-button.current, button.filter-clear-all, button#apply-filters, button#show-all-results { 
+button.current, button.filter-clear-all, button#apply-filters, button#show-all-results, button#export-timeline-png { 
   color: #fff; 
   background: var(--color-blue); 
   border-color: var(--color-blue); 
@@ -500,6 +500,11 @@ ul#publication-list li{
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
+}
+
+button#export-timeline-png {
+  font-size: 0.85rem;
+  padding: 0.3rem;
 }
 
 /* Individual Publication Page style */
