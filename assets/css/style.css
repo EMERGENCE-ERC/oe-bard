@@ -432,9 +432,18 @@ button:disabled:not(.current) {
 }
 
 .publication-id {
-  font-size: 0.75em;
+  font-size: 0.65em;
   font-weight: bold;
   vertical-align: middle;
+}
+
+ul#publication-list{
+  list-style-type: none;
+}
+
+ul#publication-list li{
+  padding-left: 1.5em;
+  text-indent: -1.5em;
 }
 
 @media (max-width: 800px) {
