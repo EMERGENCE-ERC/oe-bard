@@ -1,4 +1,4 @@
-/* Display a timeline of the explorer's applied publication results. */
+/* Display and export a timeline of the explorer's applied publication results. */
 
 (() => {
   'use strict';
@@ -13,13 +13,15 @@
     const status = document.getElementById('timeline-status');
     const chartContainer = document.getElementById('timeline-chart-container');
     const canvas = document.getElementById('timeline-chart');
+    const exportButton = document.getElementById('export-timeline-png');
+    const exportStatus = document.getElementById('timeline-export-status');
     const table = document.getElementById('timeline-table');
     const tableHead = table?.querySelector('thead tr');
     const tableBody = table?.querySelector('tbody');
 
     if ([listButton, dashboardButton, listPanel, dashboardPanel, interval,
-      split, status, chartContainer, canvas, table, tableHead, tableBody]
-      .some(element => !element)) {
+      split, status, chartContainer, canvas, exportButton, exportStatus,
+      table, tableHead, tableBody].some(element => !element)) {
       console.error('The dashboard is missing one or more elements.');
       return;
     }
@@ -29,6 +31,7 @@
     let renderVersion = 0;
     let dirty = true;
     let allLanguages = null;
+    let exporting = false;
     const colors = ['#375f7d', '#b45309', '#15803d', '#b91c1c', '#7e22ce', '#0f766e', '#be185d', '#4d7c0f'];
 
     /* Load Chart.js only when a timeline is first needed. */
@@ -194,6 +197,8 @@
 
     async function renderTimeline() {
       const version = ++renderVersion;
+      exportButton.disabled = true;
+      exportStatus.textContent = '';
       status.textContent = 'Loading timeline…';
 
       try {
@@ -274,6 +279,7 @@
           : '';
         status.textContent = `${entries.length} matching publication${entries.length === 1 ? '' : 's'}.${omitted}${explanation}`;
         dirty = false;
+        exportButton.disabled = exporting;
       } catch (error) {
         if (version !== renderVersion || dashboardPanel.hidden) return;
         console.error('Could not prepare the timeline:', error);
@@ -281,6 +287,83 @@
         table.hidden = true;
         status.textContent = 'The timeline could not be loaded.';
         dirty = true;
+      }
+    }
+
+    /* Render a separate 3600 × 1800 PNG on a white background. */
+    async function exportTimeline() {
+      if (!chart || dirty || exporting) return;
+      exporting = true;
+      exportButton.disabled = true;
+      exportStatus.textContent = 'Preparing PNG…';
+      let exportChart = null;
+
+      try {
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = 1200;
+        exportCanvas.height = 600;
+        const byLanguage = split.value === 'language';
+        const byDecade = interval.value === 'decade';
+        const datasets = chart.data.datasets.map((dataset, index) => ({
+          label: dataset.label,
+          data: [...dataset.data],
+          backgroundColor: dataset.backgroundColor,
+          borderColor: dataset.borderColor,
+          borderWidth: dataset.borderWidth,
+          pointRadius: dataset.pointRadius,
+          tension: dataset.tension,
+          hidden: !chart.isDatasetVisible(index)
+        }));
+        const whiteBackground = {
+          id: 'exportWhiteBackground',
+          beforeDraw(exportedChart) {
+            const context = exportedChart.ctx;
+            context.save();
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, exportedChart.width, exportedChart.height);
+            context.restore();
+          }
+        };
+
+        exportChart = new window.Chart(exportCanvas, {
+          type: byLanguage ? 'line' : 'bar',
+          data: { labels: [...chart.data.labels], datasets },
+          plugins: [whiteBackground],
+          options: {
+            responsive: false,
+            animation: false,
+            devicePixelRatio: 3,
+            events: [],
+            plugins: { legend: { display: byLanguage } },
+            scales: {
+              x: { title: { display: true, text: byDecade ? 'Decade' : 'Year' } },
+              y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: 'Publications' } }
+            }
+          }
+        });
+
+        const blob = await new Promise((resolve, reject) => {
+          exportCanvas.toBlob(result => {
+            if (result) resolve(result);
+            else reject(new Error('The PNG could not be created.'));
+          }, 'image/png');
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `oe-bard-timeline-${byDecade ? 'decade' : 'year'}${byLanguage ? '-language' : ''}.png`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        exportStatus.textContent = 'PNG download started.';
+      } catch (error) {
+        console.error('Could not export the timeline:', error);
+        exportStatus.textContent = 'The PNG could not be exported.';
+      } finally {
+        if (exportChart) exportChart.destroy();
+        exporting = false;
+        exportButton.disabled = !chart || dirty;
       }
     }
 
@@ -294,6 +377,7 @@
       dirty = true;
       if (!dashboardPanel.hidden) renderTimeline();
     });
+    exportButton.addEventListener('click', exportTimeline);
     document.addEventListener('publications:results-change', () => {
       dirty = true;
       if (!dashboardPanel.hidden) renderTimeline();
