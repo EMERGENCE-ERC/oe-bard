@@ -472,6 +472,29 @@ ul#publication-list li{
   }
 }
 
+/* Publication dashboard style */
+
+/* Dashboard timeline */
+.timeline-heading-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.timeline-chart-container {
+  position: relative;
+  height: 350px;
+}
+
+#publication-list-panel[hidden],
+#dashboard-panel[hidden],
+#timeline-chart-container[hidden],
+#timeline-table[hidden] {
+  display: none !important;
+}
+
 /* Individual Publication Page style */
 
 .publication-reference-heading {

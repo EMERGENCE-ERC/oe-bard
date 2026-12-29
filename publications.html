@@ -81,12 +81,14 @@
     </section>
     <div class="filter-ribbon" id="filter-ribbon" hidden aria-label="Active filters"></div>
     <p class="results-summary" id="results-summary" role="status" aria-live="polite">Matching publications: — · With mappable locations: —</p>
+   
     <div class="view-buttons" aria-label="Result views">
-      <button type="button" class="current" aria-current="true">List</button>
-      <button type="button" disabled>Map</button>
-      <button type="button" disabled>Dashboard</button>
+     <button type="button" id="show-list-view" class="current" aria-pressed="true">List</button>
+     <button type="button" disabled>Map</button>
+     <button type="button" id="show-dashboard-view" aria-pressed="false">Dashboard</button>
     </div>
-    <section class="results-panel" aria-labelledby="results-heading">
+
+    <section id="publication-list-panel" class="results-panel" aria-labelledby="results-heading">
       <h2 id="results-heading">Publication list</h2>
       <p id="publication-list-status" role="status">Loading publications…</p>
       <div class="publication-display-controls">
@@ -108,6 +110,44 @@
       </div>
       <ul id="publication-list"></ul>
     </section>
+
+<section id="dashboard-panel" class="results-panel" aria-labelledby="dashboard-heading" hidden>
+  <h2 id="dashboard-heading">Dashboard</h2>
+
+  <section aria-labelledby="timeline-heading">
+    <div class="timeline-heading-row">
+      <h3 id="timeline-heading">Timeline</h3>
+
+      <div>
+        <label for="timeline-interval">Show by:</label>
+        <select id="timeline-interval">
+          <option value="year">Year</option>
+          <option value="decade">Decade</option>
+        </select>
+      </div>
+    </div>
+
+    <p id="timeline-status" role="status">Open the dashboard to load the timeline.</p>
+
+    <div id="timeline-chart-container" class="timeline-chart-container" hidden>
+      <canvas id="timeline-chart" aria-label="Publication counts over time" role="img">
+        Publication counts are available in the table below.
+      </canvas>
+    </div>
+
+    <details>
+      <summary>Show timeline data as a table</summary>
+      <table id="timeline-table" hidden>
+        <caption>Matching publications by year or decade</caption>
+        <thead>
+          <tr><th scope="col">Period</th><th scope="col">Publications</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </details>
+  </section>
+</section>
+
   </main>
   <div id="footer-placeholder"></div>
   <script src="./assets/js/main.js"></script>
@@ -116,6 +156,7 @@
   <script src="./assets/js/publications-data.js" defer></script>
   <script src="./assets/js/publications-filters.js" defer></script>
   <script src="./assets/js/publications-list.js" defer></script>
+<script src="./assets/js/publications-dashboard.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

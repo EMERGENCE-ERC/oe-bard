@@ -375,13 +375,26 @@
         individuals,
         statusSuffix: ' matching the supported filters. Currently, date, individual, language and format filters are connected.'
       });
+      /* Share all applied results with the dashboard and future views. */
+      let matches = [];
+
+      window.ExplorerPublicationResults = {
+      getEntries() {
+      return matches.slice();
+        }
+      };
+
       function updateExplorerList() {
-        const filters = window.ExplorerFilters.getState();
-        const matches = Array.from(publications.entries()).filter(
-          ([id, rows]) => matchesExplorerFilters(id, rows, filters)
-        );
-        list.setEntries(matches);
+      const filters = window.ExplorerFilters.getState();
+
+      matches = Array.from(publications.entries()).filter(
+       ([id, rows]) => matchesExplorerFilters(id, rows, filters)
+      );
+
+      list.setEntries(matches);
+      document.dispatchEvent(new Event('publications:results-change'));
       }
+
       document.addEventListener('filters:change', updateExplorerList);
       updateExplorerList();
     }
@@ -420,7 +433,10 @@
     }
   }
 
-  window.OEBardPublicationList = { create: createList };
+  window.OEBardPublicationList = {
+  create: createList,
+  publicationYear
+  };
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initialiseLists, { once: true });
   } else {
