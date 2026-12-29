@@ -42,6 +42,8 @@ async function initialisePublicationPage() {
 
     renderBibliographyIds(rows);
 
+    renderEdition(rows);
+
         /* Use IDs as a fallback if individual names cannot be loaded. */
     let individuals = null;
 
@@ -237,6 +239,45 @@ function renderBibliographyIds(rows) {
 
   const detail = document.createElement('dd');
   detail.textContent = references.join('; ');
+
+  container.append(label, detail);
+}
+
+function renderEdition(rows) {
+  const container = document.getElementById('publication-edition');
+  container.replaceChildren();
+
+  const statements = [...new Set(
+    rows.map(row => (row.editionStatement || '').trim()).filter(Boolean)
+  )];
+
+  const publicationIds = [...new Set(
+    rows.map(row => (row.isSubsequentEditionOf || '').trim()).filter(Boolean)
+  )];
+
+  if (statements.length === 0 && publicationIds.length === 0) return;
+
+  const label = document.createElement('dt');
+  label.textContent = 'Edition';
+
+  const detail = document.createElement('dd');
+
+  if (statements.length > 0) {
+    detail.append(document.createTextNode(statements.join('; ')));
+  }
+
+  if (statements.length > 0 && publicationIds.length > 0) {
+    detail.append(document.createTextNode(' of '));
+  }
+
+  publicationIds.forEach((id, index) => {
+    if (index > 0) detail.append(document.createTextNode(', '));
+
+    const link = document.createElement('a');
+    link.href = `./pub.html?id=${encodeURIComponent(id)}`;
+    link.textContent = id;
+    detail.appendChild(link);
+  });
 
   container.append(label, detail);
 }
