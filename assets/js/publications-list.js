@@ -360,9 +360,14 @@ function appendChapterReference(item, rows) {
   }
 }
 
-/* Create one list item and choose the formatter for its format. */
+/* Create one linked list item and choose its reference formatter. */
 function createPublicationItem(id, rows) {
   const item = document.createElement('li');
+
+  const link = document.createElement('a');
+  link.href = `./pub.html?id=${encodeURIComponent(id)}`;
+  link.className = 'publication-item-link';
+  item.appendChild(link);
 
   const idLabel = document.createElement('span');
   idLabel.textContent = id;
@@ -370,24 +375,24 @@ function createPublicationItem(id, rows) {
   idLabel.style.fontWeight = 'bold';
   idLabel.style.verticalAlign = 'middle';
   idLabel.style.marginRight = '0.5em';
-  item.appendChild(idLabel);
+  link.appendChild(idLabel);
 
   const format = firstValue(rows, 'format');
 
   if (format === 'Book' || format === 'Pamphlet' || format === 'Other') {
-    appendBookReference(item, rows);
+    appendBookReference(link, rows);
   } else if (
     format === 'Article in Periodical' ||
     format === 'Note in Periodical'
   ) {
-    appendPeriodicalReference(item, rows);
+    appendPeriodicalReference(link, rows);
   } else if (format === 'Chapter in Book') {
-    appendChapterReference(item, rows);
+    appendChapterReference(link, rows);
   } else {
     /* Formats without a dedicated formatter retain the simple preview. */
     const title = firstValue(rows, 'title') || 'Untitled publication';
     const date = firstValue(rows, 'publicationDate') || 'Date unknown';
-    appendText(item, `${title} (${date})`);
+    appendText(link, `${title} (${date})`);
   }
 
   return item;
