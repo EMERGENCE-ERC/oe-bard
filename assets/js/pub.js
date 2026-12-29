@@ -37,7 +37,9 @@ async function initialisePublicationPage() {
     document.title = `${id} | OE-BaRD`;
 
     renderPublicationDetails(rows);
-    
+
+    renderDigitalVersions(rows);
+
         /* Use IDs as a fallback if individual names cannot be loaded. */
     let individuals = null;
 
@@ -165,6 +167,42 @@ function renderPublicationDetails(rows) {
       notes.appendChild(value);
     }
   }
+}
+
+function renderDigitalVersions(rows) {
+  const container = document.getElementById('publication-digital-versions');
+  container.replaceChildren();
+
+  const urls = [...new Set(
+    rows.map(row => (row.digitalVersion || '').trim()).filter(Boolean)
+  )];
+
+  if (urls.length === 0) return;
+
+  const label = document.createElement('dt');
+  label.textContent = urls.length === 1 ? 'Digital version' : 'Digital versions';
+  container.appendChild(label);
+
+  urls.forEach(value => {
+    const detail = document.createElement('dd');
+
+    try {
+      const url = new URL(value);
+
+      if (url.protocol === 'http:' || url.protocol === 'https:') {
+        const link = document.createElement('a');
+        link.href = url.href;
+        link.textContent = value;
+        detail.appendChild(link);
+      } else {
+        detail.textContent = value;
+      }
+    } catch {
+      detail.textContent = value;
+    }
+
+    container.appendChild(detail);
+  });
 }
 
 initialisePublicationPage();
