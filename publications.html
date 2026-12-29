@@ -115,26 +115,33 @@
   <h2 id="dashboard-heading">Dashboard</h2>
 
   <section aria-labelledby="timeline-heading">
-    <div class="timeline-heading-row">
-      <h3 id="timeline-heading">Timeline</h3>
+<div class="timeline-heading-row">
+  <h3 id="timeline-heading">Timeline</h3>
 
-      <div class="timeline-controls">
-        <div>
-          <label for="timeline-interval">Show by:</label>
-          <select id="timeline-interval">
-            <option value="year">Year</option>
-            <option value="decade">Decade</option>
-          </select>
-        </div>
-        <div>
-          <label for="timeline-split">Split by:</label>
-          <select id="timeline-split">
-            <option value="none">None</option>
-            <option value="language">Language</option>
-          </select>
-        </div>
-      </div>
+  <div class="timeline-controls">
+    <div>
+      <label for="timeline-interval">Show by:</label>
+      <select id="timeline-interval">
+        <option value="year">Year</option>
+        <option value="decade">Decade</option>
+      </select>
     </div>
+
+    <div>
+      <label for="timeline-split">Split by:</label>
+      <select id="timeline-split">
+        <option value="none">None</option>
+        <option value="language">Language</option>
+      </select>
+    </div>
+
+    <button type="button" id="export-timeline-png" disabled>
+      Export PNG (3.6k x 1.8k px)
+    </button>
+  </div>
+</div>
+
+<span id="timeline-export-status" role="status"></span>
 
     <p id="timeline-status" role="status">Open the dashboard to load the timeline.</p>
 
