@@ -390,6 +390,20 @@
       const id = (new URLSearchParams(window.location.search).get('id') || '').trim();
       const rows = publications.get(id);
       if (!rows) return;
+      const list = createList({
+       root: relatedRoot,
+        publications,
+        individuals,
+        statusSuffix: '.'
+      });
+
+      /* Use the same reference formatting for the publication heading. */
+      const heading = document.getElementById('publication-heading');
+      if (heading) {
+         heading.replaceChildren();
+         list.appendReference(heading, rows);
+        }
+
       const relatedIds = [...new Set(rows.map(row => (row.relatedPublication || '').trim()).filter(Boolean))];
       if (relatedIds.length === 0) return;
 
@@ -402,7 +416,6 @@
         missingNotice.hidden = false;
       }
       relatedRoot.hidden = false;
-      const list = createList({ root: relatedRoot, publications, individuals, statusSuffix: '.' });
       list.setEntries(entries);
     }
   }

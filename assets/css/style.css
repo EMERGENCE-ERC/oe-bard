@@ -471,3 +471,10 @@ ul#publication-list li{
     justify-self: center;
   }
 }
+
+/* Individual Publication Page style */
+
+.publication-reference-heading {
+  text-align: center;
+  font-size: 1.5rem;
+}
