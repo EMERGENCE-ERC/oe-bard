@@ -521,3 +521,28 @@ button#export-timeline-png, button#export-pie-png {
   height: 400px;
   margin-inline: auto;
 }
+
+#top-list-pagination:not([hidden]) {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+#top-list-show-all {
+  grid-column: 3;
+  justify-self: end;
+}
+
+#top-list-page-indicator {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 800px) {
+  #top-list-pagination:not([hidden]),
+  #top-list-show-all {
+    grid-column: 1;
+    justify-self: center;
+  }
+}

@@ -170,7 +170,7 @@
 
  <section aria-labelledby="pie-heading">
   <div class="timeline-heading-row">
-  <h3 id="pie-heading">Publications Pie Chart</h3>
+  <h3 id="pie-heading">Pie Chart</h3>
 
   <div class="timeline-controls">
     <div>
@@ -194,7 +194,7 @@
   <p id="pie-status" role="status">Open the dashboard to load the pie chart.</p>
 
  <div id="pie-chart-container" class="pie-chart-container" hidden>
-  
+
      <canvas id="pie-chart" aria-label="Breakdown of matching publications" role="img">
        Breakdown counts are available in the table below.
      </canvas>
@@ -216,18 +216,55 @@
    </details>
  </section>
 
+ <section aria-labelledby="top-list-heading">
+  <h3 id="top-list-heading">Top list</h3>
+
+  <p id="top-list-status" role="status">
+    Open the dashboard to load the top list.
+  </p>
+
+  <div class="publication-display-controls">
+    <div class="publication-sort">
+      <label for="top-list-type">Show top:</label>
+      <select id="top-list-type" aria-controls="top-list">
+        <option value="individual">Individuals</option>
+        <option value="language">Languages</option>
+        <option value="format">Formats</option>
+      </select>
+    </div>
+
+    <nav id="top-list-pagination" aria-label="Top list pages" hidden>
+      <button type="button" id="top-list-previous" aria-controls="top-list">
+        Previous
+      </button>
+      <span id="top-list-page-indicator"></span>
+      <button type="button" id="top-list-next" aria-controls="top-list">
+        Next
+      </button>
+    </nav>
+
+    <button type="button" id="top-list-show-all"
+            aria-controls="top-list" hidden>
+      Show all results
+    </button>
+  </div>
+
+  <ol id="top-list"></ol>
+</section>
 
 </section>
 
   </main>
   <div id="footer-placeholder"></div>
+  
   <script src="./assets/js/main.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" defer></script>
   <script src="./assets/js/individuals-data.js" defer></script>
   <script src="./assets/js/publications-data.js" defer></script>
   <script src="./assets/js/publications-filters.js" defer></script>
   <script src="./assets/js/publications-list.js" defer></script>
-<script src="./assets/js/publications-dashboard.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="./assets/js/publications-dashboard.js" defer></script>
+  <script src="./assets/js/publications-top-list.js" defer></script>
 </body>
 </html>
