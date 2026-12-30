@@ -169,20 +169,32 @@
   </section>
 
  <section aria-labelledby="pie-heading">
+  <div class="timeline-heading-row">
   <h3 id="pie-heading">Publications Pie Chart</h3>
 
-  <label for="pie-split">Split by:</label>
-  <select id="pie-split">
-    <option value="language">Language</option>
-    <option value="format">Format</option>
-    <option value="sexOrGender">Sex or gender</option>
-  </select>
+  <div class="timeline-controls">
+    <div>
+      <label for="pie-split">Split by:</label>
+      <select id="pie-split">
+        <option value="language">Language</option>
+        <option value="format">Format</option>
+        <option value="sexOrGender">Sex or gender</option>
+      </select>
+    </div>
+
+    <button type="button" id="export-pie-png"
+            title="3600 x 1800 pixels" disabled>
+      Export PNG
+    </button>
+  </div>
+</div>
+
+<span id="pie-export-status" role="status"></span>
 
   <p id="pie-status" role="status">Open the dashboard to load the pie chart.</p>
 
-   <div id="pie-chart-container"
-        style="position: relative; height: 400px; max-width: 700px;"
-        hidden>
+ <div id="pie-chart-container" class="pie-chart-container" hidden>
+  
      <canvas id="pie-chart" aria-label="Breakdown of matching publications" role="img">
        Breakdown counts are available in the table below.
      </canvas>

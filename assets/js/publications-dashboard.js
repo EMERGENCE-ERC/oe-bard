@@ -1,4 +1,4 @@
-/* Display and export a timeline and show a breakdown of applied publication results. */
+/* Display and export a timeline and pie chart of applied publication results. */
 
 (() => {
   'use strict';
@@ -22,13 +22,16 @@
     const pieStatus = document.getElementById('pie-status');
     const pieContainer = document.getElementById('pie-chart-container');
     const pieCanvas = document.getElementById('pie-chart');
+    const pieExportButton = document.getElementById('export-pie-png');
+    const pieExportStatus = document.getElementById('pie-export-status');
     const pieTable = document.getElementById('pie-table');
     const pieTableBody = pieTable?.querySelector('tbody');
 
     if ([listButton, dashboardButton, listPanel, dashboardPanel, interval,
       split, status, chartContainer, canvas, exportButton, exportStatus,
       table, tableHead, tableBody, pieSplit, pieStatus, pieContainer,
-      pieCanvas, pieTable, pieTableBody].some(element => !element)) {
+      pieCanvas, pieExportButton, pieExportStatus, pieTable, pieTableBody]
+      .some(element => !element)) {
       console.error('The dashboard is missing one or more elements.');
       return;
     }
@@ -41,6 +44,7 @@
     let timelineDirty = true;
     let pieDirty = true;
     let exporting = false;
+    let pieExporting = false;
     const allCategories = {};
     const colors = ['#0072b2', '#d55e00', '#009e73', '#cc79a7', '#e69f00', '#56b4e9', '#000000', '#6b4c9a'];
     const restColor = '#777777';
@@ -432,6 +436,8 @@
 
     async function renderPie() {
       const version = ++pieVersion;
+      pieExportButton.disabled = true;
+      pieExportStatus.textContent = '';
       pieStatus.textContent = 'Loading breakdown…';
       try {
         const [publications, individuals] = await Promise.all([
@@ -509,6 +515,7 @@
         });
         pieStatus.textContent = message;
         pieDirty = false;
+        pieExportButton.disabled = pieExporting;
       } catch (error) {
         if (version !== pieVersion || dashboardPanel.hidden) return;
         console.error('Could not prepare the breakdown:', error);
@@ -594,6 +601,74 @@
       }
     }
 
+    /* Render the pie chart as a 3600 × 1800 PNG on white. */
+    async function exportPie() {
+      if (!pieChart || pieDirty || pieExporting) return;
+      pieExporting = true;
+      pieExportButton.disabled = true;
+      pieExportStatus.textContent = 'Preparing PNG…';
+      let exportChart = null;
+      try {
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = 1200;
+        exportCanvas.height = 600;
+        const splitValue = pieSplit.value;
+        const source = pieChart.data.datasets[0];
+        const whiteBackground = {
+          id: 'pieExportWhiteBackground',
+          beforeDraw(exportedChart) {
+            const context = exportedChart.ctx;
+            context.save();
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, exportedChart.width, exportedChart.height);
+            context.restore();
+          }
+        };
+        exportChart = new window.Chart(exportCanvas, {
+          type: 'pie',
+          data: {
+            labels: [...pieChart.data.labels],
+            datasets: [{
+              data: [...source.data],
+              backgroundColor: [...source.backgroundColor],
+              borderColor: source.borderColor,
+              borderWidth: source.borderWidth
+            }]
+          },
+          plugins: [whiteBackground],
+          options: {
+            responsive: false,
+            animation: false,
+            devicePixelRatio: 3,
+            events: [],
+            plugins: { legend: { position: 'right' } }
+          }
+        });
+        const blob = await new Promise((resolve, reject) => {
+          exportCanvas.toBlob(result => {
+            if (result) resolve(result);
+            else reject(new Error('The PNG could not be created.'));
+          }, 'image/png');
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `oe-bard-breakdown-${splitValue}.png`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        pieExportStatus.textContent = 'PNG download started.';
+      } catch (error) {
+        console.error('Could not export the pie chart:', error);
+        pieExportStatus.textContent = 'The PNG could not be exported.';
+      } finally {
+        if (exportChart) exportChart.destroy();
+        pieExporting = false;
+        pieExportButton.disabled = !pieChart || pieDirty;
+      }
+    }
+
     listButton.addEventListener('click', () => showView(false));
     dashboardButton.addEventListener('click', () => showView(true));
     interval.addEventListener('change', () => {
@@ -609,6 +684,7 @@
       if (!dashboardPanel.hidden) renderPie();
     });
     exportButton.addEventListener('click', exportTimeline);
+    pieExportButton.addEventListener('click', exportPie);
     document.addEventListener('publications:results-change', () => {
       timelineDirty = true;
       pieDirty = true;
