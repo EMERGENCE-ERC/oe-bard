@@ -51,7 +51,7 @@
       const ranked = [...counts].map(([id, count]) => {
         const name = namesById.get(id);
         if (!name) missing++;
-        return { id, label: name || `[Individual ID: ${id}]`, count };
+        return { id, label: name || `[Individual ID: ${id}]`, count, linkable: Boolean(name) };
       });
       return { ranked, missing };
     }
@@ -95,7 +95,17 @@
 
       for (const item of visible) {
         const li = document.createElement('li');
-        li.textContent = `${item.label} — ${item.count} publication${item.count === 1 ? '' : 's'}`;
+        if (typeSelect.value === 'individual' && item.linkable) {
+          const link = document.createElement('a');
+          link.href = `./bio.html?id=${encodeURIComponent(item.id)}`;
+          link.textContent = item.label;
+          li.appendChild(link);
+        } else {
+          li.appendChild(document.createTextNode(item.label));
+        }
+        li.appendChild(document.createTextNode(
+          ` — ${item.count} publication${item.count === 1 ? '' : 's'}`
+        ));
         list.appendChild(li);
       }
 
