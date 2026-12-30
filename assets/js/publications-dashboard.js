@@ -30,7 +30,7 @@
     let chartLibraryPromise = null;
     let renderVersion = 0;
     let dirty = true;
-    let allLanguages = null;
+    const allCategories = {};
     let exporting = false;
     const colors = ['#375f7d', '#b45309', '#15803d', '#b91c1c', '#7e22ce', '#0f766e', '#be185d', '#4d7c0f'];
 
@@ -75,65 +75,83 @@
       if (!showDashboard) renderVersion++;
     }
 
-    /* Count each distinct language only once per publication. */
-    function languagesForPublication(rows) {
-      const languages = new Set();
+    /* Count each distinct category only once per publication. */
+    function categoriesForPublication(rows, category) {
+      const values = new Set();
       for (const row of rows) {
-        const language = (row.language || '').trim();
-        if (language) languages.add(language);
+        const value = (row[category] || '').trim();
+        if (value) values.add(value);
       }
-      if (languages.size === 0) languages.add('');
-      return languages;
+      if (values.size === 0) values.add('');
+      return values;
     }
 
-    function languageLabel(language) {
-      return language || 'Not specified';
-    }
-
-    /* Use the applied language filters, or every language in the export. */
-    function languagesForTimeline(publications) {
-      if (allLanguages === null) {
-        const languages = new Set();
+    /* Use the applied category filters, or every value in the export. */
+    function categoriesForTimeline(publications, category, filters) {
+      if (!allCategories[category]) {
+        const values = new Set();
         for (const rows of publications.values()) {
-          for (const language of languagesForPublication(rows)) languages.add(language);
+          for (const value of categoriesForPublication(rows, category)) {
+            values.add(value);
+          }
         }
-        allLanguages = [...languages].sort((a, b) => {
+        allCategories[category] = [...values].sort((a, b) => {
           if (a === '') return b === '' ? 0 : 1;
           if (b === '') return -1;
           return a.localeCompare(b);
         });
       }
 
-      const selected = window.ExplorerFilters.getState().language;
-      return selected.length ? [...selected] : allLanguages.slice();
+      const selected = filters[category];
+      return selected.length ? [...selected] : allCategories[category].slice();
     }
 
     function makeTimeline(entries, publications) {
+      const filters = window.ExplorerFilters.getState();
       const byDecade = interval.value === 'decade';
-      const byLanguage = split.value === 'language';
+      const category = split.value === 'none' ? null : split.value;
       const labels = [];
       const periods = [];
       let withoutYear = 0;
       let outsideRange = 0;
 
-      if (byDecade) {
-        for (let decade = 1780; decade <= 1910; decade += 10) {
-          periods.push(decade);
-          labels.push(decade === 1780 ? '1786–1789' :
-            decade === 1910 ? '1910–1914' : `${decade}s`);
-        }
-      } else {
-        for (let year = 1786; year <= 1914; year++) {
-          periods.push(year);
-          labels.push(String(year));
+      /* Use the applied date range within the timeline's overall bounds. */
+      const firstYear = Math.max(1786, Number(filters.dateFrom || 1786));
+      const lastYear = Math.min(1914, Number(filters.dateTo || 1914));
+
+      if (firstYear <= lastYear) {
+        if (byDecade) {
+          const firstDecade = Math.floor(firstYear / 10) * 10;
+          const lastDecade = Math.floor(lastYear / 10) * 10;
+
+          for (let decade = firstDecade; decade <= lastDecade; decade += 10) {
+            const start = Math.max(decade, firstYear);
+            const end = Math.min(decade + 9, lastYear);
+            periods.push(decade);
+
+            if (start === decade && end === decade + 9) {
+              labels.push(`${decade}s`);
+            } else if (start === end) {
+              labels.push(String(start));
+            } else {
+              labels.push(`${start}–${end}`);
+            }
+          }
+        } else {
+          for (let year = firstYear; year <= lastYear; year++) {
+            periods.push(year);
+            labels.push(String(year));
+          }
         }
       }
 
       const periodIndexes = new Map(periods.map((period, index) => [period, index]));
-      const keys = byLanguage ? languagesForTimeline(publications) : [null];
+      const keys = category
+        ? categoriesForTimeline(publications, category, filters)
+        : [null];
       const series = keys.map(key => ({
         key,
-        label: key === null ? 'Publications' : languageLabel(key),
+        label: key === null ? 'Publications' : key || 'Not specified',
         values: periods.map(() => 0)
       }));
       const seriesByKey = new Map(series.map(item => [item.key, item]));
@@ -148,12 +166,14 @@
           outsideRange++;
           continue;
         }
+        if (year < firstYear || year > lastYear) continue;
+
         const period = byDecade ? Math.floor(year / 10) * 10 : year;
         const index = periodIndexes.get(period);
 
-        if (byLanguage) {
-          for (const language of languagesForPublication(rows)) {
-            const item = seriesByKey.get(language);
+        if (category) {
+          for (const value of categoriesForPublication(rows, category)) {
+            const item = seriesByKey.get(value);
             if (item) item.values[index]++;
           }
         } else {
@@ -222,12 +242,22 @@
           omitted += ` ${outsideRange} publication${outsideRange === 1 ? '' : 's'} outside 1786–1914 could not be plotted.`;
         }
 
+        if (labels.length === 0) {
+          if (chart) chart.destroy();
+          chart = null;
+          chartContainer.hidden = true;
+          table.hidden = true;
+          status.textContent = 'The applied date range does not overlap 1786–1914.';
+          dirty = false;
+          return;
+        }
+
         if (series.length === 0) {
           if (chart) chart.destroy();
           chart = null;
           chartContainer.hidden = true;
           table.hidden = true;
-          status.textContent = `No languages are available in the publication data.${omitted}`;
+          status.textContent = `No categories are available in the publication data.${omitted}`;
           dirty = false;
           return;
         }
@@ -249,9 +279,9 @@
 
         if (chart) chart.destroy();
         chart = null;
-        const byLanguage = split.value === 'language';
+        const bySplit = split.value !== 'none';
         chart = new window.Chart(canvas, {
-          type: byLanguage ? 'line' : 'bar',
+          type: bySplit ? 'line' : 'bar',
           data: {
             labels,
             datasets: series.map((item, index) => ({
@@ -260,23 +290,25 @@
               backgroundColor: colors[index % colors.length],
               borderColor: colors[index % colors.length],
               borderWidth: 2,
-              pointRadius: byLanguage ? 2 : 0,
+              pointRadius: bySplit ? 2 : 0,
               tension: 0
             }))
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { display: byLanguage } },
+            plugins: { legend: { display: bySplit } },
             scales: {
               x: { title: { display: true, text: interval.value === 'decade' ? 'Decade' : 'Year' } },
               y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: 'Publications' } }
             }
           }
         });
-        const explanation = byLanguage
+        const explanation = split.value === 'language'
           ? ' A publication with multiple languages is counted once in each displayed language.'
-          : '';
+          : split.value === 'format'
+            ? ' A publication with multiple formats is counted once in each displayed format.'
+            : '';
         status.textContent = `${entries.length} matching publication${entries.length === 1 ? '' : 's'}.${omitted}${explanation}`;
         dirty = false;
         exportButton.disabled = exporting;
@@ -302,7 +334,8 @@
         const exportCanvas = document.createElement('canvas');
         exportCanvas.width = 1200;
         exportCanvas.height = 600;
-        const byLanguage = split.value === 'language';
+        const splitValue = split.value;
+        const bySplit = splitValue !== 'none';
         const byDecade = interval.value === 'decade';
         const datasets = chart.data.datasets.map((dataset, index) => ({
           label: dataset.label,
@@ -326,7 +359,7 @@
         };
 
         exportChart = new window.Chart(exportCanvas, {
-          type: byLanguage ? 'line' : 'bar',
+          type: bySplit ? 'line' : 'bar',
           data: { labels: [...chart.data.labels], datasets },
           plugins: [whiteBackground],
           options: {
@@ -334,7 +367,7 @@
             animation: false,
             devicePixelRatio: 3,
             events: [],
-            plugins: { legend: { display: byLanguage } },
+            plugins: { legend: { display: bySplit } },
             scales: {
               x: { title: { display: true, text: byDecade ? 'Decade' : 'Year' } },
               y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: 'Publications' } }
@@ -351,7 +384,7 @@
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `oe-bard-timeline-${byDecade ? 'decade' : 'year'}${byLanguage ? '-language' : ''}.png`;
+        link.download = `oe-bard-timeline-${byDecade ? 'decade' : 'year'}${bySplit ? `-${splitValue}` : ''}.png`;
         document.body.appendChild(link);
         link.click();
         link.remove();
