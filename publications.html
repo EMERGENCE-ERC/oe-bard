@@ -136,6 +136,7 @@
         <option value="none">None</option>
         <option value="language">Language</option>
         <option value="format">Format</option>
+        <option value="sexOrGender">Sex or gender</option>
       </select>
     </div>
 
@@ -166,6 +167,44 @@
       </table>
     </details>
   </section>
+
+ <section aria-labelledby="pie-heading">
+  <h3 id="pie-heading">Publications Pie Chart</h3>
+
+  <label for="pie-split">Split by:</label>
+  <select id="pie-split">
+    <option value="language">Language</option>
+    <option value="format">Format</option>
+    <option value="sexOrGender">Sex or gender</option>
+  </select>
+
+  <p id="pie-status" role="status">Open the dashboard to load the pie chart.</p>
+
+   <div id="pie-chart-container"
+        style="position: relative; height: 400px; max-width: 700px;"
+        hidden>
+     <canvas id="pie-chart" aria-label="Breakdown of matching publications" role="img">
+       Breakdown counts are available in the table below.
+     </canvas>
+   </div>
+
+   <details>
+     <summary>Show pie chart data as a table</summary>
+     <table id="pie-table" hidden>
+       <caption>Counts and percentages for matching publications</caption>
+       <thead>
+         <tr>
+           <th scope="col">Category</th>
+           <th scope="col">Count</th>
+           <th scope="col">Percentage</th>
+         </tr>
+       </thead>
+       <tbody></tbody>
+     </table>
+   </details>
+ </section>
+
+
 </section>
 
   </main>
