@@ -55,7 +55,6 @@
     function loadChartLibrary() {
       if (window.Chart) return Promise.resolve();
       if (chartLibraryPromise) return chartLibraryPromise;
-
       chartLibraryPromise = new Promise((resolve, reject) => {
         const script = document.createElement('script');
         script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js';
@@ -85,7 +84,6 @@
       dashboardButton.classList.toggle('current', showDashboard);
       listButton.setAttribute('aria-pressed', String(!showDashboard));
       dashboardButton.setAttribute('aria-pressed', String(showDashboard));
-
       if (showDashboard) {
         if (timelineDirty) renderTimeline();
         if (pieDirty) renderPie();
@@ -104,7 +102,6 @@
           if (id) ids.add(id);
         }
       }
-
       const values = new Set();
       for (const id of ids) {
         const person = individualsById.get(id);
@@ -184,8 +181,6 @@
       const issues = makeIssues();
       let withoutYear = 0;
       let outsideRange = 0;
-
-      /* Use the applied date range within the timeline's overall bounds. */
       const firstYear = Math.max(1786, Number(filters.dateFrom || 1786));
       const lastYear = Math.min(1914, Number(filters.dateTo || 1914));
       if (firstYear <= lastYear) {
@@ -207,7 +202,6 @@
           }
         }
       }
-
       const periodIndexes = new Map(periods.map((period, index) => [period, index]));
       const keys = category ? categoriesForChart(publications, category, filters) : [null];
       const series = keys.map(key => ({
@@ -417,6 +411,24 @@
       return total ? `${(count / total * 100).toFixed(1)}%` : '0.0%';
     }
 
+    /* Use the same count and percentage labels on screen and in the PNG. */
+    function pieLegendOptions(total) {
+      return {
+        position: 'right',
+        onClick: () => {},
+        labels: {
+          generateLabels(currentChart) {
+            const defaults = window.Chart.overrides.pie.plugins.legend.labels.generateLabels(currentChart);
+            const data = currentChart.data.datasets[0].data;
+            return defaults.map(item => ({
+              ...item,
+              text: `${item.text}: ${data[item.index]} (${formatPercentage(data[item.index], total)})`
+            }));
+          }
+        }
+      };
+    }
+
     /* Show all individual category counts as well as any Rest subtotal. */
     function renderPieTable(series, total) {
       pieTableBody.replaceChildren();
@@ -501,8 +513,9 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            radius: '75%',
             plugins: {
-              legend: { position: 'right', onClick: () => {} },
+              legend: pieLegendOptions(total),
               tooltip: {
                 callbacks: {
                   label(context) {
@@ -614,6 +627,7 @@
         exportCanvas.height = 600;
         const splitValue = pieSplit.value;
         const source = pieChart.data.datasets[0];
+        const total = source.data.reduce((sum, count) => sum + count, 0);
         const whiteBackground = {
           id: 'pieExportWhiteBackground',
           beforeDraw(exportedChart) {
@@ -641,7 +655,8 @@
             animation: false,
             devicePixelRatio: 3,
             events: [],
-            plugins: { legend: { position: 'right' } }
+            radius: '75%',
+            plugins: { legend: pieLegendOptions(total) }
           }
         });
         const blob = await new Promise((resolve, reject) => {
