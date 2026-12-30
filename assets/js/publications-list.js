@@ -164,16 +164,24 @@
       return { beforeTitle, afterTitle };
     }
 
-    function appendBookReference(element, rows) {
-      const { beforeTitle, afterTitle } = referenceCredits(rows);
-      const title = firstValue(rows, 'title') || 'Untitled publication';
-      const date = firstValue(rows, 'publicationDate') || 'Date unknown';
-      appendText(element, beforeTitle);
-      const titleElement = document.createElement('em');
-      titleElement.textContent = title;
-      element.appendChild(titleElement);
-      appendText(element, `${afterTitle} (${date})`);
-    }
+function appendBookReference(element, rows) {
+  const { beforeTitle, afterTitle } = referenceCredits(rows);
+  const title = firstValue(rows, 'title') || 'Untitled publication';
+  const date = firstValue(rows, 'publicationDate') || 'Date unknown';
+
+  const places = [...new Set(
+    rows.map(row => (row.publicationLocation || '').trim()).filter(Boolean)
+  )];
+
+  appendText(element, beforeTitle);
+
+  const titleElement = document.createElement('em');
+  titleElement.textContent = title;
+  element.appendChild(titleElement);
+
+  const placeText = places.length ? `${places.join('; ')} ` : '';
+  appendText(element, `${afterTitle} (${placeText}${date})`);
+}
 
     function appendPeriodicalReference(element, rows) {
       const { beforeTitle, afterTitle } = referenceCredits(rows);
