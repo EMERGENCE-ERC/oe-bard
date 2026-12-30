@@ -32,7 +32,8 @@
     let dirty = true;
     const allCategories = {};
     let exporting = false;
-    const colors = ['#375f7d', '#b45309', '#15803d', '#b91c1c', '#7e22ce', '#0f766e', '#be185d', '#4d7c0f'];
+    const colors = ['#0072b2', '#d55e00', '#009e73', '#cc79a7', '#e69f00', '#56b4e9', '#000000', '#6b4c9a'];
+    const restColor = '#777777';
 
     /* Load Chart.js only when a timeline is first needed. */
     function loadChartLibrary() {
@@ -183,7 +184,39 @@
       return { labels, series, withoutYear, outsideRange };
     }
 
-    /* The table provides the same figures as the chart. */
+    /* Rank categories and combine less frequent ones for the chart. */
+    function prepareSeries(series, bySplit) {
+      if (!bySplit) {
+        return { chartSeries: series, tableSeries: series, grouped: false };
+      }
+
+      const ranked = series.map(item => ({
+        ...item,
+        total: item.values.reduce((sum, value) => sum + value, 0)
+      })).sort((a, b) => b.total - a.total || a.label.localeCompare(b.label));
+
+      if (ranked.length <= 8) {
+        return { chartSeries: ranked, tableSeries: ranked, grouped: false };
+      }
+
+      const top = ranked.slice(0, 7);
+      const remaining = ranked.slice(7);
+      const rest = {
+        label: 'Rest',
+        isRest: true,
+        values: remaining[0].values.map((_, index) =>
+          remaining.reduce((sum, item) => sum + item.values[index], 0)
+        )
+      };
+
+      return {
+        chartSeries: [...top, rest],
+        tableSeries: [...ranked, rest],
+        grouped: true
+      };
+    }
+
+    /* The table retains the individual categories included in Rest. */
     function renderTable(labels, series) {
       tableHead.replaceChildren();
       tableBody.replaceChildren();
@@ -262,7 +295,9 @@
           return;
         }
 
-        renderTable(labels, series);
+        const bySplit = split.value !== 'none';
+        const { chartSeries, tableSeries, grouped } = prepareSeries(series, bySplit);
+        renderTable(labels, tableSeries);
         table.hidden = false;
         chartContainer.hidden = false;
         try {
@@ -279,16 +314,15 @@
 
         if (chart) chart.destroy();
         chart = null;
-        const bySplit = split.value !== 'none';
         chart = new window.Chart(canvas, {
           type: bySplit ? 'line' : 'bar',
           data: {
             labels,
-            datasets: series.map((item, index) => ({
+            datasets: chartSeries.map((item, index) => ({
               label: item.label,
               data: item.values,
-              backgroundColor: colors[index % colors.length],
-              borderColor: colors[index % colors.length],
+              backgroundColor: item.isRest ? restColor : colors[index],
+              borderColor: item.isRest ? restColor : colors[index],
               borderWidth: 2,
               pointRadius: bySplit ? 2 : 0,
               tension: 0
@@ -309,7 +343,10 @@
           : split.value === 'format'
             ? ' A publication with multiple formats is counted once in each displayed format.'
             : '';
-        status.textContent = `${entries.length} matching publication${entries.length === 1 ? '' : 's'}.${omitted}${explanation}`;
+        const groupingExplanation = grouped
+          ? ' The chart shows the seven most frequent categories; Rest sums the remaining categories. Individual categories and their Rest total are shown in the table.'
+          : '';
+        status.textContent = `${entries.length} matching publication${entries.length === 1 ? '' : 's'}.${omitted}${explanation}${groupingExplanation}`;
         dirty = false;
         exportButton.disabled = exporting;
       } catch (error) {
