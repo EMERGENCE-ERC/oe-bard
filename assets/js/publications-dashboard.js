@@ -5,8 +5,10 @@
 
   function initialiseDashboard() {
     const listButton = document.getElementById('show-list-view');
+    const mapButton = document.getElementById('show-map-view');
     const dashboardButton = document.getElementById('show-dashboard-view');
     const listPanel = document.getElementById('publication-list-panel');
+    const mapPanel = document.getElementById('map-panel');
     const dashboardPanel = document.getElementById('dashboard-panel');
     const interval = document.getElementById('timeline-interval');
     const split = document.getElementById('timeline-split');
@@ -27,7 +29,7 @@
     const pieTable = document.getElementById('pie-table');
     const pieTableBody = pieTable?.querySelector('tbody');
 
-    if ([listButton, dashboardButton, listPanel, dashboardPanel, interval,
+    if ([listButton, mapButton, dashboardButton, listPanel, mapPanel, dashboardPanel, interval,
       split, status, chartContainer, canvas, exportButton, exportStatus,
       table, tableHead, tableBody, pieSplit, pieStatus, pieContainer,
       pieCanvas, pieExportButton, pieExportStatus, pieTable, pieTableBody]
@@ -77,21 +79,31 @@
       return chartLibraryPromise;
     }
 
-    function showView(showDashboard) {
-      listPanel.hidden = showDashboard;
-      dashboardPanel.hidden = !showDashboard;
-      listButton.classList.toggle('current', !showDashboard);
-      dashboardButton.classList.toggle('current', showDashboard);
-      listButton.setAttribute('aria-pressed', String(!showDashboard));
-      dashboardButton.setAttribute('aria-pressed', String(showDashboard));
-      if (showDashboard) {
-        if (timelineDirty) renderTimeline();
-        if (pieDirty) renderPie();
-      } else {
-        timelineVersion++;
-        pieVersion++;
-      }
-    }
+function showView(view) {
+  const showList = view === 'list';
+  const showMap = view === 'map';
+  const showDashboard = view === 'dashboard';
+
+  listPanel.hidden = !showList;
+  mapPanel.hidden = !showMap;
+  dashboardPanel.hidden = !showDashboard;
+
+  listButton.classList.toggle('current', showList);
+  mapButton.classList.toggle('current', showMap);
+  dashboardButton.classList.toggle('current', showDashboard);
+
+  listButton.setAttribute('aria-pressed', String(showList));
+  mapButton.setAttribute('aria-pressed', String(showMap));
+  dashboardButton.setAttribute('aria-pressed', String(showDashboard));
+
+  if (showDashboard) {
+    if (timelineDirty) renderTimeline();
+    if (pieDirty) renderPie();
+  } else {
+    timelineVersion++;
+    pieVersion++;
+  }
+}
 
     /* Assign one sex-or-gender category using every linked individual. */
     function sexOrGenderForPublication(rows, individualsById, issues) {
@@ -684,8 +696,9 @@
       }
     }
 
-    listButton.addEventListener('click', () => showView(false));
-    dashboardButton.addEventListener('click', () => showView(true));
+listButton.addEventListener('click', () => showView('list'));
+mapButton.addEventListener('click', () => showView('map'));
+dashboardButton.addEventListener('click', () => showView('dashboard'));
     interval.addEventListener('change', () => {
       timelineDirty = true;
       if (!dashboardPanel.hidden) renderTimeline();

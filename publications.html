@@ -87,7 +87,7 @@
    
     <div class="view-buttons" aria-label="Result views">
      <button type="button" id="show-list-view" class="current" aria-pressed="true">List</button>
-     <button type="button" disabled>Map</button>
+     <button type="button" id="show-map-view" aria-pressed="false">Map</button>
      <button type="button" id="show-dashboard-view" aria-pressed="false">Dashboard</button>
     </div>
 
@@ -113,6 +113,16 @@
       </div>
       <ul id="publication-list"></ul>
     </section>
+
+
+
+<section id="map-panel" class="results-panel" aria-labelledby="map-heading" hidden>
+  <h2 id="map-heading">Map</h2>
+  <p id="map-status" role="status">The map will appear here.</p>
+  <div id="publication-map"></div>
+</section>
+
+
 
 <section id="dashboard-panel" class="results-panel" aria-labelledby="dashboard-heading" hidden>
   <h2 id="dashboard-heading">Dashboard</h2>
