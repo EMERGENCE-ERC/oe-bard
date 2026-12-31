@@ -82,6 +82,49 @@
       return placesPromise;
     }
 
+    /* Test a location against a drawn shape in the map's projected coordinates. */
+    function areaContains(area, place) {
+      const vertices = area.getLatLngs()[0];
+      if (!vertices || vertices.length < 3) return false;
+
+      const referenceLongitude = vertices.reduce(
+        (sum, vertex) => sum + vertex.lng, 0
+      ) / vertices.length;
+
+      const longitude = place.coordinates.longitude + 360 * Math.round(
+        (referenceLongitude - place.coordinates.longitude) / 360
+      );
+
+      const point = map.project(
+        [place.coordinates.latitude, longitude],
+        0
+      );
+      const polygon = vertices.map(vertex => map.project(vertex, 0));
+      let inside = false;
+
+      for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        const a = polygon[j];
+        const b = polygon[i];
+
+        /* Include locations on the boundary. */
+        const cross = (point.x - a.x) * (b.y - a.y) -
+          (point.y - a.y) * (b.x - a.x);
+        const dot = (point.x - a.x) * (point.x - b.x) +
+          (point.y - a.y) * (point.y - b.y);
+
+        if (Math.abs(cross) < 1e-8 && dot <= 1e-8) return true;
+
+        const crosses = (a.y > point.y) !== (b.y > point.y);
+        if (crosses) {
+          const crossingX = a.x +
+            (b.x - a.x) * (point.y - a.y) / (b.y - a.y);
+          if (point.x < crossingX) inside = !inside;
+        }
+      }
+
+      return inside;
+    }
+
     function createMap() {
       if (map) return;
       if (!window.L) throw new Error('Leaflet is not available.');
@@ -92,10 +135,14 @@
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
       }).addTo(map);
       markers = L.layerGroup().addTo(map);
-            /* Allow one rectangle or polygon to be drawn at a time. */
+      
+       /* Allow one rectangle or polygon to be drawn at a time. */
       const drawnAreas = L.featureGroup().addTo(map);
       const areaStatus = document.getElementById('map-area-status');
+      const applyAreaButton = document.getElementById('apply-map-area');
       const clearAreaButton = document.getElementById('clear-map-area');
+      let currentArea = null;
+      let areaApplied = false;
 
       const drawControl = new L.Control.Draw({
         draw: {
@@ -113,18 +160,81 @@
 
       map.addControl(drawControl);
 
+      function clearDrawing() {
+        drawnAreas.clearLayers();
+        currentArea = null;
+        areaApplied = false;
+        applyAreaButton.disabled = true;
+        clearAreaButton.disabled = true;
+        areaStatus.textContent = 'Use the map drawing tools to select an area.';
+      }
+
       map.on(L.Draw.Event.CREATED, event => {
         drawnAreas.clearLayers();
         drawnAreas.addLayer(event.layer);
+        currentArea = event.layer;
 
-        areaStatus.textContent = 'Area drawn. Area filtering will be connected next.';
+        applyAreaButton.disabled = false;
         clearAreaButton.disabled = false;
+        areaStatus.textContent = areaApplied
+          ? 'New area drawn. The previous area filter remains active until you apply the new area or clear it.'
+          : 'Area drawn. Click Use area as filter to apply it.';
+      });
+
+      applyAreaButton.addEventListener('click', async () => {
+        const area = currentArea;
+        const fields = selectedCategories().map(category => category.field);
+
+        if (!area) return;
+
+        if (fields.length === 0) {
+          areaStatus.textContent = 'Select at least one location category first.';
+          return;
+        }
+
+        if (typeof window.ExplorerFilters?.setArea !== 'function') {
+          areaStatus.textContent = 'The area filter is not available.';
+          return;
+        }
+
+        areaStatus.textContent = 'Preparing area filter…';
+
+        try {
+          const places = await loadPlaces();
+
+          /* The drawing may have changed while the places were loading. */
+          if (currentArea !== area) return;
+
+          const names = [];
+          for (const place of places.values()) {
+            if (!place.invalid && areaContains(area, place)) {
+              names.push(place.name);
+            }
+          }
+
+          areaApplied = true;
+          window.ExplorerFilters.setArea(names, fields);
+          areaStatus.textContent =
+            `Area filter applied using ${names.length} valid location name${names.length === 1 ? '' : 's'}.`;
+        } catch (error) {
+          console.error('Could not prepare the area filter:', error);
+          areaStatus.textContent = 'The area filter could not be prepared.';
+        }
       });
 
       clearAreaButton.addEventListener('click', () => {
-        drawnAreas.clearLayers();
-        areaStatus.textContent = 'Use the map drawing tools to select an area.';
-        clearAreaButton.disabled = true;
+        clearDrawing();
+        window.ExplorerFilters?.clearArea();
+      });
+
+      /* Remove the outline when its applied filter is removed or replaced. */
+      document.addEventListener('filters:change', event => {
+        const location = event.detail.location;
+        const hasAreaFilter = Array.isArray(location?.names);
+
+        if (areaApplied && !hasAreaFilter) {
+          clearDrawing();
+        }
       });
     }
 

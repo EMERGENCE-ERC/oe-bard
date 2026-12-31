@@ -57,6 +57,22 @@
     let filterState = {};
     let previousState = null;
 
+    /* Copy a location or area filter without sharing its arrays. */
+    function copyLocation(location) {
+      if (!location) return null;
+
+      const copy = {
+        ...location,
+        fields: [...location.fields]
+      };
+
+      if (Array.isArray(location.names)) {
+        copy.names = [...location.names];
+      }
+
+      return copy;
+    }
+
     function readFilterState() {
       const state = {};
 
@@ -78,12 +94,7 @@
       }
 
       /* Keep the applied map filter when reading the other controls. */
-      state.location = filterState.location
-        ? {
-            name: filterState.location.name,
-            fields: [...filterState.location.fields]
-          }
-        : null;
+      state.location = copyLocation(filterState.location);
 
       return state;
     }
@@ -94,12 +105,7 @@
         individual: [...state.individual],
         format: [...state.format],
         language: [...state.language],
-        location: state.location
-          ? {
-              name: state.location.name,
-              fields: [...state.location.fields]
-            }
-          : null
+        location: copyLocation(state.location)
       };
     }
 
@@ -325,7 +331,9 @@
         const categories = location.fields
           .map(field => categoryLabels[field] || field)
           .join('; ');
-        const label = `Location: ${location.name} (${categories})`;
+        const label = Array.isArray(location.names)
+          ? `Area: Drawn area (${categories})`
+          : `Location: ${location.name} (${categories})`;
 
         const locationButton = document.createElement('button');
         locationButton.type = 'button';
@@ -545,6 +553,46 @@
             fields: selectedFields
           }
         });
+      },
+
+      /* Apply an area using all valid location names inside it. */
+      setArea(names, fields) {
+        const allowedFields = [
+          'publicationLocation',
+          'authorLocation',
+          'affiliationLocation'
+        ];
+        const selectedFields = Array.isArray(fields)
+          ? allowedFields.filter(field => fields.includes(field))
+          : [];
+
+        if (!Array.isArray(names) || selectedFields.length === 0) {
+          console.error('An area and at least one location category are required.');
+          return;
+        }
+
+        const locationNames = [...new Set(
+          names
+            .filter(name => typeof name === 'string')
+            .map(name => name.trim())
+            .filter(Boolean)
+        )].sort();
+
+        applyState({
+          ...filterState,
+          location: {
+            name: 'Drawn area',
+            names: locationNames,
+            fields: selectedFields
+          }
+        });
+      },
+
+      /* Clear an area filter without clearing a point-location filter. */
+      clearArea() {
+        if (Array.isArray(filterState.location?.names)) {
+          applyState({ ...filterState, location: null });
+        }
       }
     };
 

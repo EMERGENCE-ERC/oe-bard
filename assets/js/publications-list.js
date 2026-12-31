@@ -342,8 +342,12 @@ if (format === 'Book' || format === 'Pamphlet' || format === 'Other') {
     }
     if (filters.location) {
       const { name, fields } = filters.location;
+      const names = Array.isArray(filters.location.names)
+        ? new Set(filters.location.names)
+        : new Set([name]);
+
       const matchesLocation = rows.some(row =>
-        fields.some(field => (row[field] || '').trim() === name)
+        fields.some(field => names.has((row[field] || '').trim()))
       );
       if (!matchesLocation) return false;
     }
