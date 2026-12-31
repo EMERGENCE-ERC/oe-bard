@@ -1,4 +1,4 @@
-/* Display applied publication results on a Leaflet map of locations. */
+/* Display applied publication results on a Leaflet map and apply location filters. */
 
 (() => {
   'use strict';
@@ -87,10 +87,10 @@
       if (!window.L) throw new Error('Leaflet is not available.');
       map = L.map(container).setView([50.5, 10], 4);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19,
-  className: 'publication-basemap',
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
-}).addTo(map);
+        maxZoom: 19,
+        className: 'publication-basemap',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+      }).addTo(map);
       markers = L.layerGroup().addTo(map);
     }
 
@@ -152,6 +152,20 @@
         line.textContent = `${category.label}: ${group.counts.get(category.field).size}${hidden}`;
         content.appendChild(line);
       }
+
+      const filterButton = document.createElement('button');
+      filterButton.type = 'button';
+      filterButton.className = 'map-filter-button';
+      filterButton.textContent = 'Use location as filter';
+      filterButton.addEventListener('click', () => {
+        if (typeof window.ExplorerFilters?.setLocation !== 'function') {
+          console.error('The location filter is not available.');
+          status.textContent = 'The location filter is not available. Check the browser console.';
+          return;
+        }
+        window.ExplorerFilters.setLocation(group.place.name, [...selectedFields]);
+      });
+      content.appendChild(filterButton);
       return content;
     }
 
@@ -219,10 +233,10 @@
       }
     }
 
-button.addEventListener('click', () => {
-  /* Wait until the view-switching handler has shown the panel. */
-  setTimeout(renderMap, 0);
-});
+    button.addEventListener('click', () => {
+      /* Wait until the view-switching handler has shown the panel. */
+      setTimeout(renderMap, 0);
+    });
     categoryControls.forEach(control => control.addEventListener('change', renderMap));
     document.addEventListener('publications:results-change', () => {
       if (!panel.hidden) renderMap();

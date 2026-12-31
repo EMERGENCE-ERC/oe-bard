@@ -340,6 +340,13 @@ if (format === 'Book' || format === 'Pamphlet' || format === 'Other') {
       const selectedFormats = filters.format.map(value => formatValues[value]);
       if (!rows.some(row => selectedFormats.includes((row.format || '').trim()))) return false;
     }
+    if (filters.location) {
+      const { name, fields } = filters.location;
+      const matchesLocation = rows.some(row =>
+        fields.some(field => (row[field] || '').trim() === name)
+      );
+      if (!matchesLocation) return false;
+    }
     return true;
   }
 
@@ -384,7 +391,7 @@ if (format === 'Book' || format === 'Pamphlet' || format === 'Other') {
         root: explorerRoot,
         publications,
         individuals,
-        statusSuffix: ' matching the supported filters. Currently, date, individual, language and format filters are connected.'
+        statusSuffix: ' matching the supported filters. Currently, date, individual, language, format and map location filters are connected.'
       });
       /* Share all applied results with the dashboard and future views. */
       let matches = [];

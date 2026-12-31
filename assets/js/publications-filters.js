@@ -1,603 +1,252 @@
+/* Display applied publication results on a Leaflet map and apply location filters. */
+
 (() => {
   'use strict';
 
-  // Populated from individuals_basic.csv when the page loads.
-  let individuals = [];
+  function initialisePublicationMap() {
+    const button = document.getElementById('show-map-view');
+    const panel = document.getElementById('map-panel');
+    const container = document.getElementById('publication-map');
+    const status = document.getElementById('map-status');
+    const categoryControls = panel?.querySelectorAll('input[name="map-category"]');
 
-  const filterDefinitions = [
-    { key: 'dateFrom', id: 'date-from', label: 'From year' },
-    { key: 'dateTo', id: 'date-to', label: 'To year' },
-    { key: 'individual', id: 'individual', label: 'Individual' },
-    { key: 'format', id: 'format', label: 'Format' },
-    { key: 'language', id: 'language', label: 'Language' },
-    { key: 'subject', id: 'subject', label: 'Subject' },
-    { key: 'periodical', id: 'periodical', label: 'Periodical' },
-    { key: 'role', id: 'role', label: 'Role' },
-    { key: 'publicationPlace', id: 'publication-place', label: 'Publication place' }
-  ];
+    if (!button || !panel || !container || !status || !categoryControls?.length) {
+      console.error('The publication map is missing one or more elements.');
+      return;
+    }
 
-  function initialiseFilters() {
-    const requiredIds = [
-      'filter-ribbon',
-      'apply-filters',
-      'individual-options',
-      'format-toggle',
-      'format-options',
-      'language-toggle',
-      'language-options',
-      ...filterDefinitions.map(definition => definition.id)
+    const categories = [
+      { field: 'publicationLocation', label: 'Place of publication' },
+      { field: 'authorLocation', label: 'Author location' },
+      { field: 'affiliationLocation', label: 'Author affiliation' }
     ];
-    const missingIds = requiredIds.filter(id => !document.getElementById(id));
+    let map = null;
+    let markers = null;
+    let placesPromise = null;
+    let renderVersion = 0;
 
-    if (missingIds.length > 0) {
-      console.error('Filter setup could not start. Missing element IDs:', missingIds.join(', '));
-      return;
-    }
-
-    const ribbon = document.getElementById('filter-ribbon');
-    const applyButton = document.getElementById('apply-filters');
-    const individualOptions = document.getElementById('individual-options');
-    const formatToggle = document.getElementById('format-toggle');
-    const formatOptions = document.getElementById('format-options');
-    const languageToggle = document.getElementById('language-toggle');
-    const languageOptions = document.getElementById('language-options');
-
-    const controls = Object.fromEntries(
-      filterDefinitions.map(definition => [
-        definition.key,
-        document.getElementById(definition.id)
-      ])
-    );
-
-    // These selections are pending until Apply filters is clicked.
-    const selectedIndividuals = new Set();
-    let suppressIndividualFocusOpen = false;
-    let filterState = {};
-    let previousState = null;
-
-    function readFilterState() {
-      const state = {};
-
-      for (const definition of filterDefinitions) {
-        if (definition.key === 'individual') {
-          state.individual = Array.from(selectedIndividuals);
-        } else if (definition.key === 'format') {
-          state.format = Array.from(
-            controls.format.querySelectorAll('input[type="checkbox"]:checked')
-          ).map(checkbox => checkbox.value);
-        } else if (definition.key === 'language') {
-          state.language = Array.from(
-            controls.language.querySelectorAll('input[type="checkbox"]:checked')
-          ).map(checkbox => checkbox.value);
-        } else {
-          // Other values, including years, are strings. Empty means no filter.
-          state[definition.key] = controls[definition.key].value.trim();
-        }
-      }
-
-      return state;
-    }
-
-    function copyState(state) {
-      return {
-        ...state,
-        individual: [...state.individual],
-        format: [...state.format],
-        language: [...state.language]
-      };
-    }
-
-    function displayValue(definition, value) {
-      const control = controls[definition.key];
-
-      if (control instanceof HTMLSelectElement) {
-        const option = Array.from(control.options).find(
-          option => option.value === value
-        );
-        return option ? option.textContent.trim() : value;
-      }
-
-      return value;
-    }
-
-    function renderIndividualOptions(focusId = null) {
-      const search = controls.individual.value.trim().toLowerCase();
-      const selected = individuals.filter(person =>
-        selectedIndividuals.has(person.id)
-      );
-      const matches = individuals.filter(person =>
-        !selectedIndividuals.has(person.id) &&
-        search !== '' &&
-        person.name.toLowerCase().startsWith(search)
-      );
-      const visiblePeople = [...selected, ...matches];
-      let checkboxToFocus = null;
-
-      individualOptions.replaceChildren();
-
-      const count = selectedIndividuals.size;
-      let individualSelectionText;
-
-      if (count === 0) {
-        individualSelectionText = 'No individuals selected';
-      } else if (count === 1) {
-        individualSelectionText = '1 individual selected';
-      } else {
-        individualSelectionText = `${count} individuals selected`;
-      }
-
-      const instruction = document.createElement('div');
-      instruction.className = 'individual-options-instruction';
-      instruction.textContent = individualSelectionText;
-      individualOptions.append(instruction);
-
-      if (visiblePeople.length === 0) {
-        const message = document.createElement('div');
-        message.textContent = search
-          ? 'No matching individuals.'
-          : 'Type to search for an individual.';
-        individualOptions.append(message);
-        return;
-      }
-
-      for (const person of visiblePeople) {
-        const label = document.createElement('label');
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.value = person.id;
-        checkbox.checked = selectedIndividuals.has(person.id);
-
-        checkbox.addEventListener('change', () => {
-          if (checkbox.checked) {
-            selectedIndividuals.add(person.id);
-          } else {
-            selectedIndividuals.delete(person.id);
-          }
-
-          // Reorder selected names to the top and keep keyboard focus if possible.
-          renderIndividualOptions(person.id);
-        });
-
-        label.append(checkbox, document.createTextNode(` ${person.name}`));
-        individualOptions.append(label);
-
-        if (person.id === focusId) checkboxToFocus = checkbox;
-      }
-
-      if (focusId !== null) {
-        if (checkboxToFocus) {
-          checkboxToFocus.focus();
-        } else {
-          controls.individual.focus();
-        }
-      }
-    }
-
-    function openIndividualOptions() {
-      renderIndividualOptions();
-      individualOptions.hidden = false;
-    }
-
-    function updateFormatButton() {
-      const count = controls.format.querySelectorAll(
-        'input[type="checkbox"]:checked'
-      ).length;
-
-      if (count === 0) {
-        formatToggle.textContent = 'All formats';
-      } else if (count === 1) {
-        formatToggle.textContent = '1 format selected';
-      } else {
-        formatToggle.textContent = `${count} formats selected`;
-      }
-    }
-
-    function setFormatOpen(open) {
-      formatOptions.hidden = !open;
-      formatToggle.setAttribute('aria-expanded', String(open));
-    }
-
-    function updateLanguageButton() {
-      const count = controls.language.querySelectorAll(
-        'input[type="checkbox"]:checked'
-      ).length;
-
-      if (count === 0) {
-        languageToggle.textContent = 'All languages';
-      } else if (count === 1) {
-        languageToggle.textContent = '1 language selected';
-      } else {
-        languageToggle.textContent = `${count} languages selected`;
-      }
-    }
-
-    function setLanguageOpen(open) {
-      languageOptions.hidden = !open;
-      languageToggle.setAttribute('aria-expanded', String(open));
-    }
-
-    async function loadLanguageOptions() {
+    /* Parse GeoJSON points and reject coordinates outside valid ranges. */
+    function coordinatesFor(row) {
       try {
-        const publications = await window.OEBardPublicationsReady;
-
-        if (!publications) {
-          throw new Error('Publication data could not be loaded.');
+        const geometry = JSON.parse(row['[Located] Geometry'] || '');
+        if (geometry.type !== 'Point' || !Array.isArray(geometry.coordinates)) return null;
+        const [longitude, latitude] = geometry.coordinates;
+        if (typeof latitude !== 'number' || typeof longitude !== 'number' ||
+            !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+            latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+          return null;
         }
-
-        const languages = new Set();
-
-        for (const rows of publications.values()) {
-          for (const row of rows) {
-            const language = (row.language || '').trim();
-            if (language) languages.add(language);
-          }
-        }
-
-        if (languages.size === 0) {
-          throw new Error('No languages were found in the publication data.');
-        }
-
-        languageOptions.replaceChildren();
-
-        const sortedLanguages = Array.from(languages).sort(
-          (a, b) => a.localeCompare(b)
-        );
-
-        for (const language of sortedLanguages) {
-          const label = document.createElement('label');
-          const checkbox = document.createElement('input');
-          checkbox.type = 'checkbox';
-          checkbox.value = language;
-          label.append(checkbox, document.createTextNode(` ${language}`));
-          languageOptions.append(label);
-        }
-
-        languageToggle.disabled = false;
-        updateLanguageButton();
-      } catch (error) {
-        console.error('Could not load language options:', error);
-        languageToggle.textContent = 'Languages could not be loaded';
+        return { latitude, longitude };
+      } catch {
+        return null;
       }
     }
 
-    function renderRibbon() {
-      const active = filterDefinitions.filter(
-        definition => filterState[definition.key].length > 0
-      );
-
-      ribbon.replaceChildren();
-      ribbon.hidden = active.length === 0;
-      if (active.length === 0) return;
-
-      const heading = document.createElement('span');
-      heading.className = 'filter-ribbon-label';
-      heading.textContent = 'Active filters: ';
-      ribbon.append(heading);
-
-      // Show both year fields as one date button.
-      if (filterState.dateFrom !== '' || filterState.dateTo !== '') {
-        const from = filterState.dateFrom || '1786';
-        const to = filterState.dateTo || '1914';
-        const label = `Date: ${from}–${to}`;
-
-        const dateButton = document.createElement('button');
-        dateButton.type = 'button';
-        dateButton.className = 'filter-chip';
-        dateButton.textContent = `${label} ×`;
-        dateButton.setAttribute('aria-label', `Remove filter ${label}`);
-
-        dateButton.addEventListener('click', () => {
-          controls.dateFrom.value = '';
-          controls.dateTo.value = '';
-          controls.dateFrom.setCustomValidity('');
-          controls.dateTo.setCustomValidity('');
-
-          applyState({ ...filterState, dateFrom: '', dateTo: '' });
-          controls.dateFrom.focus();
-        });
-
-        ribbon.append(dateButton);
-      }
-
-      for (const definition of active) {
-        if (definition.key === 'dateFrom' || definition.key === 'dateTo') {
-          continue;
+    /* Load locations once; skip names with conflicting or invalid records. */
+    function loadPlaces() {
+      if (placesPromise) return placesPromise;
+      placesPromise = (async () => {
+        const response = await fetch('./assets/data/places.csv');
+        if (!response.ok) throw new Error(`Could not load places.csv: ${response.status}`);
+        const csvText = await response.text();
+        const result = Papa.parse(csvText, { header: true, skipEmptyLines: 'greedy' });
+        if (result.errors.length) throw new Error(`Places CSV error: ${result.errors[0].message}`);
+        if (!result.meta.fields?.includes('Name') ||
+            !result.meta.fields.includes('[Located] Geometry')) {
+          throw new Error('The places CSV is missing Name or [Located] Geometry.');
         }
 
-        if (definition.key === 'individual') {
-          for (const id of filterState.individual) {
-            const person = individuals.find(item => item.id === id);
-            const label = `Individual: ${person ? person.name : id}`;
-            const removeButton = document.createElement('button');
-            removeButton.type = 'button';
-            removeButton.className = 'filter-chip';
-            removeButton.textContent = `${label} ×`;
-            removeButton.setAttribute('aria-label', `Remove filter ${label}`);
-
-            removeButton.addEventListener('click', () => {
-              selectedIndividuals.delete(id);
-              if (!individualOptions.hidden) renderIndividualOptions();
-
-              applyState({
-                ...filterState,
-                individual: filterState.individual.filter(personId => personId !== id)
-              });
-
-              applyButton.focus();
-            });
-
-            ribbon.append(removeButton);
+        const records = new Map();
+        for (const row of result.data) {
+          const name = (row.Name || '').trim();
+          if (!name) continue;
+          const coordinates = coordinatesFor(row);
+          const uri = (row['Geonames URI'] || '').trim();
+          const previous = records.get(name);
+          if (!previous) {
+            records.set(name, { name, coordinates, uri, invalid: !coordinates });
+            continue;
           }
-
-          continue;
+          const conflict = !coordinates || !previous.coordinates ||
+            coordinates.latitude !== previous.coordinates.latitude ||
+            coordinates.longitude !== previous.coordinates.longitude ||
+            (uri && previous.uri && uri !== previous.uri);
+          if (conflict) previous.invalid = true;
+          if (!previous.uri && uri) previous.uri = uri;
         }
-
-        if (definition.key === 'format') {
-          for (const value of filterState.format) {
-            const checkbox = Array.from(
-              controls.format.querySelectorAll('input[type="checkbox"]')
-            ).find(input => input.value === value);
-            const formatName = checkbox
-              ? checkbox.closest('label').textContent.trim()
-              : value;
-            const label = `Format: ${formatName}`;
-            const removeButton = document.createElement('button');
-            removeButton.type = 'button';
-            removeButton.className = 'filter-chip';
-            removeButton.textContent = `${label} ×`;
-            removeButton.setAttribute('aria-label', `Remove filter ${label}`);
-
-            removeButton.addEventListener('click', () => {
-              if (checkbox) checkbox.checked = false;
-              updateFormatButton();
-
-              applyState({
-                ...filterState,
-                format: filterState.format.filter(format => format !== value)
-              });
-
-              formatToggle.focus();
-            });
-
-            ribbon.append(removeButton);
-          }
-
-          continue;
-        }
-
-        if (definition.key === 'language') {
-          for (const value of filterState.language) {
-            const checkbox = Array.from(
-              controls.language.querySelectorAll('input[type="checkbox"]')
-            ).find(input => input.value === value);
-            const label = `Language: ${value}`;
-            const removeButton = document.createElement('button');
-            removeButton.type = 'button';
-            removeButton.className = 'filter-chip';
-            removeButton.textContent = `${label} ×`;
-            removeButton.setAttribute('aria-label', `Remove filter ${label}`);
-
-            removeButton.addEventListener('click', () => {
-              if (checkbox) checkbox.checked = false;
-              updateLanguageButton();
-
-              applyState({
-                ...filterState,
-                language: filterState.language.filter(language => language !== value)
-              });
-
-              languageToggle.focus();
-            });
-
-            ribbon.append(removeButton);
-          }
-
-          continue;
-        }
-
-        const label = `${definition.label}: ${displayValue(
-          definition,
-          filterState[definition.key]
-        )}`;
-        const removeButton = document.createElement('button');
-        removeButton.type = 'button';
-        removeButton.className = 'filter-chip';
-        removeButton.textContent = `${label} ×`;
-        removeButton.setAttribute('aria-label', `Remove filter ${label}`);
-
-        removeButton.addEventListener('click', () => {
-          const control = controls[definition.key];
-          control.value = '';
-          applyState({ ...filterState, [definition.key]: '' });
-          control.focus();
-        });
-
-        ribbon.append(removeButton);
-      }
-
-      const clearButton = document.createElement('button');
-      clearButton.type = 'button';
-      clearButton.className = 'filter-clear-all';
-      clearButton.textContent = 'Clear all';
-
-      clearButton.addEventListener('click', () => {
-        for (const definition of filterDefinitions) {
-          if (definition.key === 'individual') {
-            controls.individual.value = '';
-            selectedIndividuals.clear();
-            individualOptions.hidden = true;
-          } else if (definition.key === 'format') {
-            controls.format
-              .querySelectorAll('input[type="checkbox"]')
-              .forEach(checkbox => {
-                checkbox.checked = false;
-              });
-          } else if (definition.key === 'language') {
-            controls.language
-              .querySelectorAll('input[type="checkbox"]')
-              .forEach(checkbox => {
-                checkbox.checked = false;
-              });
-          } else {
-            controls[definition.key].value = '';
-          }
-        }
-
-        setFormatOpen(false);
-        updateFormatButton();
-        setLanguageOpen(false);
-        updateLanguageButton();
-        controls.dateFrom.setCustomValidity('');
-        controls.dateTo.setCustomValidity('');
-        updateFilters();
-        controls.dateFrom.focus();
+        return records;
+      })().catch(error => {
+        placesPromise = null;
+        throw error;
       });
-
-      ribbon.append(clearButton);
+      return placesPromise;
     }
 
-    function updateFilters() {
-      applyState(readFilterState());
+    function createMap() {
+      if (map) return;
+      if (!window.L) throw new Error('Leaflet is not available.');
+      map = L.map(container).setView([50.5, 10], 4);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        className: 'publication-basemap',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+      }).addTo(map);
+      markers = L.layerGroup().addTo(map);
     }
 
-    function applyState(nextState) {
-      const serialised = JSON.stringify(nextState);
-      if (serialised === previousState) return;
-
-      filterState = copyState(nextState);
-      previousState = serialised;
-      renderRibbon();
-
-      // Listeners receive a separate snapshot, not the shared state.
-      document.dispatchEvent(new CustomEvent('filters:change', {
-        detail: copyState(filterState)
-      }));
+    function selectedCategories() {
+      const selected = new Set(
+        Array.from(categoryControls).filter(control => control.checked).map(control => control.value)
+      );
+      return categories.filter(category => selected.has(category.field));
     }
 
-    window.ExplorerFilters = {
-      getState() {
-        return copyState(filterState);
+    /* Count each publication once per location and once per category. */
+    function collectLocations(entries, places, selected) {
+      const groups = new Map();
+      const mappedPublications = new Set();
+      const missing = new Set();
+      const invalid = new Set();
+      const selectedFields = new Set(selected.map(category => category.field));
+
+      for (const [id, rows] of entries) {
+        for (const category of categories) {
+          const names = new Set(rows.map(row => (row[category.field] || '').trim()).filter(Boolean));
+          for (const name of names) {
+            const place = places.get(name);
+            if (!place || place.invalid) {
+              if (selectedFields.has(category.field)) {
+                if (!place) missing.add(name);
+                else invalid.add(name);
+              }
+              continue;
+            }
+            if (!groups.has(name)) {
+              groups.set(name, {
+                place,
+                counts: new Map(categories.map(item => [item.field, new Set()])),
+                selectedPublications: new Set()
+              });
+            }
+            const group = groups.get(name);
+            group.counts.get(category.field).add(id);
+            if (selectedFields.has(category.field)) {
+              group.selectedPublications.add(id);
+              mappedPublications.add(id);
+            }
+          }
+        }
       }
-    };
-
-    // Remove an old date-order error when either date is edited.
-    controls.dateFrom.addEventListener('input', () => {
-      controls.dateFrom.setCustomValidity('');
-    });
-    controls.dateTo.addEventListener('input', () => {
-      controls.dateFrom.setCustomValidity('');
-    });
-
-    applyButton.addEventListener('click', () => {
-      const from = controls.dateFrom;
-      const to = controls.dateTo;
-
-      from.setCustomValidity('');
-      if (!from.reportValidity()) return;
-      if (!to.reportValidity()) return;
-
-      if (from.value !== '' && to.value !== '' &&
-          Number(from.value) > Number(to.value)) {
-        from.setCustomValidity('The From year must not be later than the To year.');
-        from.reportValidity();
-        return;
-      }
-
-      updateFilters();
-    });
-
-    controls.individual.addEventListener('focus', () => {
-      if (!suppressIndividualFocusOpen) openIndividualOptions();
-    });
-    controls.individual.addEventListener('input', openIndividualOptions);
-
-    // Close the individual list when the pointer or focus moves outside it.
-    function isInsideIndividualDropdown(target) {
-      return target === controls.individual || individualOptions.contains(target);
+      return { groups, mappedPublications, missing, invalid };
     }
 
-    document.addEventListener('pointerdown', event => {
-      if (!isInsideIndividualDropdown(event.target)) {
-        individualOptions.hidden = true;
+    /* Build popup content as DOM nodes so CSV text is not treated as HTML. */
+    function popupFor(group, selectedFields) {
+      const content = document.createElement('div');
+      const heading = document.createElement('strong');
+      heading.textContent = group.place.name;
+      content.appendChild(heading);
+      for (const category of categories) {
+        const line = document.createElement('div');
+        const hidden = selectedFields.has(category.field) ? '' : ' (hidden)';
+        line.textContent = `${category.label}: ${group.counts.get(category.field).size}${hidden}`;
+        content.appendChild(line);
       }
-    });
-    document.addEventListener('focusin', event => {
-      if (!isInsideIndividualDropdown(event.target)) {
-        individualOptions.hidden = true;
-      }
-    });
 
-    formatToggle.addEventListener('click', () => {
-      setFormatOpen(formatOptions.hidden);
-    });
-    formatOptions.addEventListener('change', updateFormatButton);
-
-    languageToggle.addEventListener('click', () => {
-      setLanguageOpen(languageOptions.hidden);
-    });
-    languageOptions.addEventListener('change', updateLanguageButton);
-
-    document.addEventListener('click', event => {
-      if (!controls.format.contains(event.target)) {
-        setFormatOpen(false);
-      }
-      if (!controls.language.contains(event.target)) {
-        setLanguageOpen(false);
-      }
-    });
-
-    document.addEventListener('keydown', event => {
-      if (event.key !== 'Escape') return;
-
-      if (!individualOptions.hidden) {
-        individualOptions.hidden = true;
-        // Returning focus must not immediately reopen the list.
-        suppressIndividualFocusOpen = true;
-        controls.individual.focus();
-        suppressIndividualFocusOpen = false;
-        event.preventDefault();
-      } else if (!formatOptions.hidden) {
-        setFormatOpen(false);
-        formatToggle.focus();
-        event.preventDefault();
-      } else if (!languageOptions.hidden) {
-        setLanguageOpen(false);
-        languageToggle.focus();
-        event.preventDefault();
-      }
-    });
-
-    /* Show the correct count if the browser restores checked format boxes.*/
-    updateFormatButton();
-
-/* Prepare the individual dropdown using the shared data. */
-async function initialiseIndividualOptions() {
-    const input = controls.individual;
-    const originalPlaceholder = input.placeholder;
-
-    input.disabled = true;
-    input.placeholder = 'Loading individuals…';
-
-    const loadedIndividuals = await window.OEBardIndividualsReady;
-
-    if (!loadedIndividuals) {
-      input.placeholder = 'Individuals could not be loaded';
-      return;
+      const filterButton = document.createElement('button');
+      filterButton.type = 'button';
+      filterButton.className = 'map-filter-button';
+      filterButton.textContent = 'Use location as filter';
+      filterButton.addEventListener('click', () => {
+        if (typeof window.ExplorerFilters?.setLocation !== 'function') {
+          console.error('The location filter is not available.');
+          status.textContent = 'The location filter is not available. Check the browser console.';
+          return;
+        }
+        window.ExplorerFilters.setLocation(group.place.name, [...selectedFields]);
+      });
+      content.appendChild(filterButton);
+      return content;
     }
 
-    individuals = loadedIndividuals;
-    input.placeholder = originalPlaceholder;
-    input.disabled = false;
-  }
+    async function renderMap() {
+      if (panel.hidden) return;
+      const version = ++renderVersion;
+      status.textContent = 'Loading map locations…';
+      try {
+        createMap();
+        requestAnimationFrame(() => {
+          if (!panel.hidden && map) map.invalidateSize();
+        });
+        const places = await loadPlaces();
+        if (version !== renderVersion || panel.hidden) return;
+        if (!window.ExplorerPublicationResults) {
+          status.textContent = 'Waiting for publication results…';
+          return;
+        }
 
-  updateFilters();
-  initialiseIndividualOptions();
-  loadLanguageOptions();
+        const entries = window.ExplorerPublicationResults.getEntries();
+        const selected = selectedCategories();
+        const selectedFields = new Set(selected.map(category => category.field));
+        const result = collectLocations(entries, places, selected);
+        markers.clearLayers();
+
+        const visible = [...result.groups.values()]
+          .filter(group => group.selectedPublications.size > 0)
+          .sort((a, b) => a.selectedPublications.size - b.selectedPublications.size ||
+            a.place.name.localeCompare(b.place.name));
+
+        for (const group of visible) {
+          const count = group.selectedPublications.size;
+          const icon = L.divIcon({
+            className: 'publication-map-icon',
+            html: `<span>${count}</span>`,
+            iconSize: [36, 36],
+            iconAnchor: [18, 18]
+          });
+          const marker = L.marker(
+            [group.place.coordinates.latitude, group.place.coordinates.longitude],
+            { icon, zIndexOffset: count * 1000, riseOnHover: false, title: group.place.name }
+          ).addTo(markers);
+          marker.bindPopup(popupFor(group, selectedFields));
+          const element = marker.getElement();
+          if (element) {
+            element.setAttribute('aria-label', `${group.place.name}: ${count} matching publication${count === 1 ? '' : 's'}`);
+          }
+        }
+
+        if (!selected.length) {
+          status.textContent = 'Select at least one location category to show markers.';
+          return;
+        }
+        const issues = [];
+        if (result.missing.size) issues.push(`${result.missing.size} location name(s) not found in places.csv`);
+        if (result.invalid.size) issues.push(`${result.invalid.size} location name(s) with invalid or conflicting place data`);
+        const note = issues.length ? ` Not plotted: ${issues.join('; ')}. See the browser console for names.` : '';
+        status.textContent = `${visible.length} mapped location${visible.length === 1 ? '' : 's'}; ${result.mappedPublications.size} matching publication${result.mappedPublications.size === 1 ? '' : 's'} with a mapped location in the selected categories.${note}`;
+        if (result.missing.size) console.warn('Map location names not found in places.csv:', [...result.missing]);
+        if (result.invalid.size) console.warn('Map locations with invalid or conflicting place data:', [...result.invalid]);
+      } catch (error) {
+        if (version !== renderVersion || panel.hidden) return;
+        console.error('Could not load the publication map:', error);
+        status.textContent = 'The map could not be loaded. Check the browser console for details.';
+      }
+    }
+
+    button.addEventListener('click', () => {
+      /* Wait until the view-switching handler has shown the panel. */
+      setTimeout(renderMap, 0);
+    });
+    categoryControls.forEach(control => control.addEventListener('change', renderMap));
+    document.addEventListener('publications:results-change', () => {
+      if (!panel.hidden) renderMap();
+    });
+    if (!panel.hidden) renderMap();
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initialiseFilters, { once: true });
+    document.addEventListener('DOMContentLoaded', initialisePublicationMap, { once: true });
   } else {
-    initialiseFilters();
+    initialisePublicationMap();
   }
 })();
