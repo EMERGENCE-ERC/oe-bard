@@ -219,10 +219,10 @@
       }
     }
 
-    button.addEventListener('click', () => {
-      /* Let the view-switching handler show the panel first. */
-      queueMicrotask(renderMap);
-    });
+button.addEventListener('click', () => {
+  /* Wait until the view-switching handler has shown the panel. */
+  setTimeout(renderMap, 0);
+});
     categoryControls.forEach(control => control.addEventListener('change', renderMap));
     document.addEventListener('publications:results-change', () => {
       if (!panel.hidden) renderMap();
