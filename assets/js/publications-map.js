@@ -1,0 +1,238 @@
+/* Display applied publication results on a Leaflet map of locations. */
+
+(() => {
+  'use strict';
+
+  function initialisePublicationMap() {
+    const button = document.getElementById('show-map-view');
+    const panel = document.getElementById('map-panel');
+    const container = document.getElementById('publication-map');
+    const status = document.getElementById('map-status');
+    const categoryControls = panel?.querySelectorAll('input[name="map-category"]');
+
+    if (!button || !panel || !container || !status || !categoryControls?.length) {
+      console.error('The publication map is missing one or more elements.');
+      return;
+    }
+
+    const categories = [
+      { field: 'publicationLocation', label: 'Place of publication' },
+      { field: 'authorLocation', label: 'Author location' },
+      { field: 'affiliationLocation', label: 'Author affiliation' }
+    ];
+    let map = null;
+    let markers = null;
+    let placesPromise = null;
+    let renderVersion = 0;
+
+    /* Parse GeoJSON points and reject coordinates outside valid ranges. */
+    function coordinatesFor(row) {
+      try {
+        const geometry = JSON.parse(row['[Located] Geometry'] || '');
+        if (geometry.type !== 'Point' || !Array.isArray(geometry.coordinates)) return null;
+        const [longitude, latitude] = geometry.coordinates;
+        if (typeof latitude !== 'number' || typeof longitude !== 'number' ||
+            !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+            latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+          return null;
+        }
+        return { latitude, longitude };
+      } catch {
+        return null;
+      }
+    }
+
+    /* Load locations once; skip names with conflicting or invalid records. */
+    function loadPlaces() {
+      if (placesPromise) return placesPromise;
+      placesPromise = (async () => {
+        const response = await fetch('./assets/data/places.csv');
+        if (!response.ok) throw new Error(`Could not load places.csv: ${response.status}`);
+        const csvText = await response.text();
+        const result = Papa.parse(csvText, { header: true, skipEmptyLines: 'greedy' });
+        if (result.errors.length) throw new Error(`Places CSV error: ${result.errors[0].message}`);
+        if (!result.meta.fields?.includes('Name') ||
+            !result.meta.fields.includes('[Located] Geometry')) {
+          throw new Error('The places CSV is missing Name or [Located] Geometry.');
+        }
+
+        const records = new Map();
+        for (const row of result.data) {
+          const name = (row.Name || '').trim();
+          if (!name) continue;
+          const coordinates = coordinatesFor(row);
+          const uri = (row['Geonames URI'] || '').trim();
+          const previous = records.get(name);
+          if (!previous) {
+            records.set(name, { name, coordinates, uri, invalid: !coordinates });
+            continue;
+          }
+          const conflict = !coordinates || !previous.coordinates ||
+            coordinates.latitude !== previous.coordinates.latitude ||
+            coordinates.longitude !== previous.coordinates.longitude ||
+            (uri && previous.uri && uri !== previous.uri);
+          if (conflict) previous.invalid = true;
+          if (!previous.uri && uri) previous.uri = uri;
+        }
+        return records;
+      })().catch(error => {
+        placesPromise = null;
+        throw error;
+      });
+      return placesPromise;
+    }
+
+    function createMap() {
+      if (map) return;
+      if (!window.L) throw new Error('Leaflet is not available.');
+      map = L.map(container).setView([50.5, 10], 4);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        subdomains: 'abcd',
+        maxZoom: 20,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+      }).addTo(map);
+      markers = L.layerGroup().addTo(map);
+    }
+
+    function selectedCategories() {
+      const selected = new Set(
+        Array.from(categoryControls).filter(control => control.checked).map(control => control.value)
+      );
+      return categories.filter(category => selected.has(category.field));
+    }
+
+    /* Count each publication once per location and once per category. */
+    function collectLocations(entries, places, selected) {
+      const groups = new Map();
+      const mappedPublications = new Set();
+      const missing = new Set();
+      const invalid = new Set();
+      const selectedFields = new Set(selected.map(category => category.field));
+
+      for (const [id, rows] of entries) {
+        for (const category of categories) {
+          const names = new Set(rows.map(row => (row[category.field] || '').trim()).filter(Boolean));
+          for (const name of names) {
+            const place = places.get(name);
+            if (!place || place.invalid) {
+              if (selectedFields.has(category.field)) {
+                if (!place) missing.add(name);
+                else invalid.add(name);
+              }
+              continue;
+            }
+            if (!groups.has(name)) {
+              groups.set(name, {
+                place,
+                counts: new Map(categories.map(item => [item.field, new Set()])),
+                selectedPublications: new Set()
+              });
+            }
+            const group = groups.get(name);
+            group.counts.get(category.field).add(id);
+            if (selectedFields.has(category.field)) {
+              group.selectedPublications.add(id);
+              mappedPublications.add(id);
+            }
+          }
+        }
+      }
+      return { groups, mappedPublications, missing, invalid };
+    }
+
+    /* Build popup content as DOM nodes so CSV text is not treated as HTML. */
+    function popupFor(group, selectedFields) {
+      const content = document.createElement('div');
+      const heading = document.createElement('strong');
+      heading.textContent = group.place.name;
+      content.appendChild(heading);
+      for (const category of categories) {
+        const line = document.createElement('div');
+        const hidden = selectedFields.has(category.field) ? '' : ' (hidden)';
+        line.textContent = `${category.label}: ${group.counts.get(category.field).size}${hidden}`;
+        content.appendChild(line);
+      }
+      return content;
+    }
+
+    async function renderMap() {
+      if (panel.hidden) return;
+      const version = ++renderVersion;
+      status.textContent = 'Loading map locations…';
+      try {
+        createMap();
+        requestAnimationFrame(() => {
+          if (!panel.hidden && map) map.invalidateSize();
+        });
+        const places = await loadPlaces();
+        if (version !== renderVersion || panel.hidden) return;
+        if (!window.ExplorerPublicationResults) {
+          status.textContent = 'Waiting for publication results…';
+          return;
+        }
+
+        const entries = window.ExplorerPublicationResults.getEntries();
+        const selected = selectedCategories();
+        const selectedFields = new Set(selected.map(category => category.field));
+        const result = collectLocations(entries, places, selected);
+        markers.clearLayers();
+
+        const visible = [...result.groups.values()]
+          .filter(group => group.selectedPublications.size > 0)
+          .sort((a, b) => a.selectedPublications.size - b.selectedPublications.size ||
+            a.place.name.localeCompare(b.place.name));
+
+        for (const group of visible) {
+          const count = group.selectedPublications.size;
+          const icon = L.divIcon({
+            className: 'publication-map-icon',
+            html: `<span>${count}</span>`,
+            iconSize: [36, 36],
+            iconAnchor: [18, 18]
+          });
+          const marker = L.marker(
+            [group.place.coordinates.latitude, group.place.coordinates.longitude],
+            { icon, zIndexOffset: count * 1000, riseOnHover: false, title: group.place.name }
+          ).addTo(markers);
+          marker.bindPopup(popupFor(group, selectedFields));
+          const element = marker.getElement();
+          if (element) {
+            element.setAttribute('aria-label', `${group.place.name}: ${count} matching publication${count === 1 ? '' : 's'}`);
+          }
+        }
+
+        if (!selected.length) {
+          status.textContent = 'Select at least one location category to show markers.';
+          return;
+        }
+        const issues = [];
+        if (result.missing.size) issues.push(`${result.missing.size} location name(s) not found in places.csv`);
+        if (result.invalid.size) issues.push(`${result.invalid.size} location name(s) with invalid or conflicting place data`);
+        const note = issues.length ? ` Not plotted: ${issues.join('; ')}. See the browser console for names.` : '';
+        status.textContent = `${visible.length} mapped location${visible.length === 1 ? '' : 's'}; ${result.mappedPublications.size} matching publication${result.mappedPublications.size === 1 ? '' : 's'} with a mapped location in the selected categories.${note}`;
+        if (result.missing.size) console.warn('Map location names not found in places.csv:', [...result.missing]);
+        if (result.invalid.size) console.warn('Map locations with invalid or conflicting place data:', [...result.invalid]);
+      } catch (error) {
+        if (version !== renderVersion || panel.hidden) return;
+        console.error('Could not load the publication map:', error);
+        status.textContent = 'The map could not be loaded. Check the browser console for details.';
+      }
+    }
+
+    button.addEventListener('click', () => {
+      /* Let the view-switching handler show the panel first. */
+      queueMicrotask(renderMap);
+    });
+    categoryControls.forEach(control => control.addEventListener('change', renderMap));
+    document.addEventListener('publications:results-change', () => {
+      if (!panel.hidden) renderMap();
+    });
+    if (!panel.hidden) renderMap();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initialisePublicationMap, { once: true });
+  } else {
+    initialisePublicationMap();
+  }
+})();
