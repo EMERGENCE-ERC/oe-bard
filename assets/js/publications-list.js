@@ -233,8 +233,11 @@ function appendBookReference(element, rows) {
     /* This formatter can also be used for a publication-page heading. */
     function appendReference(element, rows) {
       const format = firstValue(rows, 'format');
-      if (format === 'Book' || format === 'Pamphlet' || format === 'Other') {
-        appendBookReference(element, rows);
+if (format === 'Book' || format === 'Pamphlet' || format === 'Other') {
+  appendBookReference(element, rows);
+} else if (format === 'Dissertation') {
+  appendBookReference(element, rows);
+  appendText(element, ' [diss.]');
       } else if (format === 'Article in Periodical' || format === 'Note in Periodical') {
         appendPeriodicalReference(element, rows);
       } else if (format === 'Chapter in Book') {
