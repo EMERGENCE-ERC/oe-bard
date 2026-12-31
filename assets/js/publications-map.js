@@ -92,6 +92,40 @@
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
       }).addTo(map);
       markers = L.layerGroup().addTo(map);
+            /* Allow one rectangle or polygon to be drawn at a time. */
+      const drawnAreas = L.featureGroup().addTo(map);
+      const areaStatus = document.getElementById('map-area-status');
+      const clearAreaButton = document.getElementById('clear-map-area');
+
+      const drawControl = new L.Control.Draw({
+        draw: {
+          rectangle: true,
+          polygon: {
+            allowIntersection: false
+          },
+          polyline: false,
+          circle: false,
+          circlemarker: false,
+          marker: false
+        },
+        edit: false
+      });
+
+      map.addControl(drawControl);
+
+      map.on(L.Draw.Event.CREATED, event => {
+        drawnAreas.clearLayers();
+        drawnAreas.addLayer(event.layer);
+
+        areaStatus.textContent = 'Area drawn. Area filtering will be connected next.';
+        clearAreaButton.disabled = false;
+      });
+
+      clearAreaButton.addEventListener('click', () => {
+        drawnAreas.clearLayers();
+        areaStatus.textContent = 'Use the map drawing tools to select an area.';
+        clearAreaButton.disabled = true;
+      });
     }
 
     function selectedCategories() {
