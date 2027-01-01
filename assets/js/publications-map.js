@@ -24,6 +24,7 @@
     let markers = null;
     let placesPromise = null;
     let renderVersion = 0;
+    let summaryVersion = 0;
 
     /* Parse GeoJSON points and reject coordinates outside valid ranges. */
     function coordinatesFor(row) {
@@ -238,6 +239,42 @@
       });
     }
 
+    /* Count matching publications with at least one valid mapped location. */
+    async function updateResultsSummary() {
+      const summary = document.getElementById('results-summary');
+      if (!summary || !window.ExplorerPublicationResults) return;
+
+      const version = ++summaryVersion;
+      const entries = window.ExplorerPublicationResults.getEntries();
+
+      summary.textContent =
+        `Matching publications: ${entries.length} · With a mappable location: …`;
+
+      try {
+        const places = await loadPlaces();
+        if (version !== summaryVersion) return;
+
+        const mappable = entries.filter(([, rows]) =>
+          rows.some(row =>
+            categories.some(category => {
+              const name = (row[category.field] || '').trim();
+              const place = places.get(name);
+              return place && !place.invalid;
+            })
+          )
+        ).length;
+
+        summary.textContent =
+          `Matching publications: ${entries.length} · With a mappable location: ${mappable}`;
+      } catch (error) {
+        if (version !== summaryVersion) return;
+
+        console.error('Could not count mappable publications:', error);
+        summary.textContent =
+          `Matching publications: ${entries.length} · With a mappable location: unavailable`;
+      }
+    }
+
     function selectedCategories() {
       const selected = new Set(
         Array.from(categoryControls).filter(control => control.checked).map(control => control.value)
@@ -383,8 +420,11 @@
     });
     categoryControls.forEach(control => control.addEventListener('change', renderMap));
     document.addEventListener('publications:results-change', () => {
-      if (!panel.hidden) renderMap();
+    updateResultsSummary();
+    if (!panel.hidden) renderMap();
     });
+
+    updateResultsSummary();
     if (!panel.hidden) renderMap();
   }
 
