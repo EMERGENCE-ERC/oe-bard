@@ -8,7 +8,6 @@
   --color-gold:        #B08D42;
   --max-width:         1280px;
   --nav-max-width:     1200px;
-  --site-body-top-padding: 150px;
 }
 
 * {
@@ -18,7 +17,6 @@
 }
 
 body {
-padding-top: var(--site-body-top-padding);
 max-width: var(--max-width);
 margin-left: auto;
 margin-right: auto;
@@ -99,6 +97,10 @@ footer {
   background-image: url(../images/background-image.jpg);
   background-repeat: repeat; 
   border-bottom: 2px solid var(--color-text);
+  width: 100vw;
+  max-width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
 }
 
 .main-nav .nav-bar {
