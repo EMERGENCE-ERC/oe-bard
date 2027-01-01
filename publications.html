@@ -14,11 +14,16 @@
 
 <body>
   <div id="navbar-placeholder"></div>
+
   <main>
+
     <header>
       <h1>Publications</h1>
       <p class="tagline">Here you can explore 19th-century publications related to Old English.</p>
     </header>
+
+/* FILTER BOX */
+
     <section class="filter-box" aria-labelledby="filters-heading">
       <h2 id="filters-heading">Filters</h2>
       <div class="filter-grid">
@@ -63,6 +68,9 @@
           </fieldset>
         </div>
       </div>
+
+      /* ADDITIONAL FILTERS */
+
       <details>
         <summary>Expand for additional filters</summary>
         <p class="note">These are examples of filters that are not currently functional; we will add some more additional filters in due course.</p>
@@ -82,16 +90,25 @@
           <div class="field"><label for="publication-place">Publication place</label><input id="publication-place" name="publication-place" type="search" placeholder="Enter a place"></div>
         </div>
       </details>
+
+/* APPLY FILTERS BUTTON + FILTER RIBBON */
+
       <div class="filter-actions"><button type="button" id="apply-filters">Apply filters</button></div>
     </section>
     <div class="filter-ribbon" id="filter-ribbon" hidden aria-label="Active filters"></div>
     <p class="results-summary" id="results-summary" role="status" aria-live="polite">Matching publications: — · With mappable locations: —</p>
-   
+
+/* RESULTS NAVIGATION: List, Map, Dashboard */
+
     <div class="view-buttons" aria-label="Result views">
      <button type="button" id="show-list-view" class="current" aria-pressed="true">List</button>
      <button type="button" id="show-map-view" aria-pressed="false">Map</button>
      <button type="button" id="show-dashboard-view" aria-pressed="false">Dashboard</button>
     </div>
+
+
+/* RESULTS: Publication List */
+
 
     <section id="publication-list-panel" class="results-panel" aria-labelledby="results-heading">
       <h2 id="results-heading">Publication list</h2>
@@ -116,6 +133,8 @@
       <ul id="publication-list"></ul>
     </section>
 
+    
+/* RESULTS: Map */
 
 
 <section id="map-panel" class="results-panel" aria-labelledby="map-heading" hidden>
@@ -140,25 +159,23 @@
 </fieldset>
 
 <p id="map-status" role="status">Open the map to load locations.</p>
-<p id="map-area-status" role="status">
-  Use the map drawing tools to select an area.
-</p>
+<p id="map-area-status" role="status">Use the map drawing tools to select an area.</p>
 
-<button type="button" id="apply-map-area" disabled>
-  Use area as filter
-</button>
+<button type="button" id="apply-map-area" disabled>Use area as filter</button>
 
-<button type="button" id="clear-map-area" disabled>
-  Clear drawn area
-</button>
+<button type="button" id="clear-map-area" disabled>Clear drawn area</button>
 <div id="publication-map"></div>
 
 </section>
 
+    
+/* RESULTS: Dashboard */
 
 
 <section id="dashboard-panel" class="results-panel" aria-labelledby="dashboard-heading" hidden>
   <h2 id="dashboard-heading">Dashboard</h2>
+
+/* Dashboard: Timeline */
 
   <section aria-labelledby="timeline-heading">
 <div class="timeline-heading-row">
@@ -183,9 +200,7 @@
       </select>
     </div>
 
-    <button type="button" id="export-timeline-png" title="3600 x 1800 pixels" disabled>
-      Export PNG
-    </button>
+    <button type="button" id="export-timeline-png" title="3600 x 1800 pixels" disabled>Export PNG</button>
   </div>
 </div>
 
@@ -204,12 +219,17 @@
       <table id="timeline-table" hidden>
         <caption>Matching publications by year or decade</caption>
         <thead>
-          <tr><th scope="col">Period</th><th scope="col">Publications</th></tr>
+          <tr>
+            <th scope="col">Period</th>
+            <th scope="col">Publications</th>
+          </tr>
         </thead>
         <tbody></tbody>
       </table>
     </details>
   </section>
+
+/* Dashboard: Pie Chart */
 
  <section aria-labelledby="pie-heading">
   <div class="timeline-heading-row">
@@ -225,10 +245,7 @@
       </select>
     </div>
 
-    <button type="button" id="export-pie-png"
-            title="3600 x 1800 pixels" disabled>
-      Export PNG
-    </button>
+    <button type="button" id="export-pie-png" title="3600 x 1800 pixels" disabled>Export PNG</button>
   </div>
 </div>
 
@@ -259,8 +276,10 @@
    </details>
  </section>
 
+/* Dashboard: Top List */
+
  <section aria-labelledby="top-list-heading">
-  <h3 id="top-list-heading">Top list</h3>
+  <h3 id="top-list-heading">Top List</h3>
 
   <p id="top-list-status" role="status">
     Open the dashboard to load the top list.
@@ -277,17 +296,12 @@
     </div>
 
     <nav id="top-list-pagination" aria-label="Top list pages" hidden>
-      <button type="button" id="top-list-previous" aria-controls="top-list">
-        Previous
-      </button>
+      <button type="button" id="top-list-previous" aria-controls="top-list">Previous</button>
       <span id="top-list-page-indicator"></span>
-      <button type="button" id="top-list-next" aria-controls="top-list">
-        Next
-      </button>
+      <button type="button" id="top-list-next" aria-controls="top-list">Next</button>
     </nav>
 
-    <button type="button" id="top-list-show-all"
-            aria-controls="top-list" hidden>
+    <button type="button" id="top-list-show-all" aria-controls="top-list" hidden>
       Show all results
     </button>
   </div>
