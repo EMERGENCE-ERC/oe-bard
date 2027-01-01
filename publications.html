@@ -140,9 +140,11 @@
 <section id="map-panel" class="results-panel" aria-labelledby="map-heading" hidden>
   <h2 id="map-heading">Map</h2>
 
+   <p id="map-status" role="status">Open the map to load locations.</p>
+
   <div class="map-controls">
     <fieldset class="map-categories">
-      <legend>Show locations for:</legend>
+      <legend>Select location category:</legend>
 
       <label>
         <input type="checkbox" name="map-category" value="publicationLocation" checked>
@@ -162,7 +164,7 @@
 
     <div class="map-area-controls">
       <p id="map-area-status" role="status">
-        Use the map drawing tools to select an area.
+        <strong>Use the map drawing tools to select an area:</strong>
       </p>
 
       <div class="map-area-buttons">
@@ -171,8 +173,6 @@
       </div>
     </div>
   </div>
-
-  <p id="map-status" role="status">Open the map to load locations.</p>
 
   <div id="publication-map"></div>
 </section>

@@ -179,7 +179,7 @@
         clearAreaButton.disabled = false;
         areaStatus.textContent = areaApplied
           ? 'New area drawn. The previous area filter remains active until you apply the new area or clear it.'
-          : 'Area drawn. Click Use area as filter to apply it.';
+          : 'Area drawn. Click "Use area as filter" to apply it.';
       });
 
       applyAreaButton.addEventListener('click', async () => {
@@ -419,7 +419,6 @@ if (hasAuthorLocation && hasAffiliation) {
 }
 
 status.textContent =
-  `${visible.length} mapped location${visible.length === 1 ? '' : 's'}; ` +
   `${result.mappedPublications.size} matching publication${result.mappedPublications.size === 1 ? '' : 's'} with a mapped location.` +
   explanation;
         if (result.missing.size) console.warn('Map location names not found in places.csv:', [...result.missing]);
@@ -429,6 +428,7 @@ status.textContent =
         console.error('Could not load the publication map:', error);
         status.textContent = 'The map could not be loaded. Check the browser console for details.';
       }
+  + `${visible.length} mapped location${visible.length === 1 ? '' : 's'}; ` 
     }
 
     button.addEventListener('click', () => {

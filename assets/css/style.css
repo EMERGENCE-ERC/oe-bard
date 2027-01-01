@@ -313,7 +313,7 @@ button {
       color: #252b31;
 }
 
-button.current, button.filter-clear-all, button#apply-filters, button#show-all-results, button#export-timeline-png, button#export-pie-png { 
+button.current, button.filter-clear-all, button#apply-filters, button#show-all-results, button#export-timeline-png, button#export-pie-png, button#apply-map-area { 
   color: #fff; 
   background-color: var(--color-blue); 
   border-color: var(--color-blue); 
