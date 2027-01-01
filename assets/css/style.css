@@ -320,8 +320,8 @@ button.current, button.filter-clear-all, button#apply-filters, button#show-all-r
 }
 
 button:disabled:not(.current) { 
-  color: var(--color-dimmed);
-  background: var(--color-sup-bg); 
+  color: var(--color-dimmed) !important;
+  background: var(--color-sup-bg) !important; 
 }
 
 :focus-visible { 

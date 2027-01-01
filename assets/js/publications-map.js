@@ -419,7 +419,8 @@ if (hasAuthorLocation && hasAffiliation) {
 }
 
 status.textContent =
-  `${result.mappedPublications.size} matching publication${result.mappedPublications.size === 1 ? '' : 's'} with a mapped location.` +
+  `${result.mappedPublications.size} matching publication${result.mappedPublications.size === 1 ? '' : 's'} with a mapped location; ` +
+  `${visible.length} mapped location${visible.length === 1 ? '' : 's'}.` +
   explanation;
         if (result.missing.size) console.warn('Map location names not found in places.csv:', [...result.missing]);
         if (result.invalid.size) console.warn('Map locations with invalid or conflicting place data:', [...result.invalid]);
@@ -428,7 +429,6 @@ status.textContent =
         console.error('Could not load the publication map:', error);
         status.textContent = 'The map could not be loaded. Check the browser console for details.';
       }
-  + `${visible.length} mapped location${visible.length === 1 ? '' : 's'}; ` 
     }
 
     button.addEventListener('click', () => {
