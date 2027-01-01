@@ -378,13 +378,18 @@
             a.place.name.localeCompare(b.place.name));
 
         for (const group of visible) {
-          const count = group.selectedPublications.size;
-          const icon = L.divIcon({
-            className: 'publication-map-icon',
-            html: `<span>${count}</span>`,
-            iconSize: [36, 36],
-            iconAnchor: [18, 18]
-          });
+        const count = group.selectedPublications.size;
+
+/* Set the marker size and colour category from its publication count. */
+        const markerSize = count >= 100 ? 25 : count >= 10 ? 22 : 19;
+        const markerClass = count >= 100 ? 'large' : count >= 10 ? 'medium' : 'small';
+
+        const icon = L.divIcon({
+        className: `publication-map-icon marker-${markerClass}`,
+        html: `<span>${count}</span>`,
+        iconSize: [markerSize, markerSize],
+        iconAnchor: [markerSize / 2, markerSize / 2]
+        });          
           const marker = L.marker(
             [group.place.coordinates.latitude, group.place.coordinates.longitude],
             { icon, zIndexOffset: count * 1000, riseOnHover: false, title: group.place.name }

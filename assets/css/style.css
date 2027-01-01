@@ -552,15 +552,24 @@ ul#publication-list li{
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 25px;
-  height: 25px;
+  width: 100%;
+  height: 100%;
   border: 1px solid #fff;
   border-radius: 50%;
   background: var(--color-blue);
   color: #fff;
   font-size: 10px;
   font-weight: bold;
+  line-height: 1;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.publication-map-icon.marker-medium span {
+  background: var(--color-brown);
+}
+
+.publication-map-icon.marker-large span {
+  background: var(--color-gold);
 }
 
 .publication-basemap {
