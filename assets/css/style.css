@@ -1,13 +1,17 @@
 :root {
   --color-bg:          #DFDACB;   
   --color-sup-bg:      #E5E1D5; 
-  --color-blue:        #152665;
   --color-text:        #2C1A0E;   
   --color-dimmed:      #5f6973;
   --color-brown:       #A4513B;
   --color-gold:        #B08D42;
-  --max-width:         1280px;
-  --nav-max-width:     1200px;
+  --color-blue:        #152665;
+  --max-width:            1280px;
+  --nav-max-width:        1200px;
+  --font-size-small:      0.9rem;
+  --font-size-smaller:    0.8rem;
+  --font-size-smallest:   0.7rem;
+  --font-size-big:        1.2rem;
 }
 
 * {
@@ -98,7 +102,7 @@ main {
 
 .navbar-nav .nav-link {
   color: var(--color-text);          
-  font-size: 1.2rem;
+  font-size: var(--font-size-big);
   font-weight: 500;
   text-decoration: bold;
   padding-left: 1.2rem;
@@ -168,7 +172,7 @@ footer .container-fluid {
 }
 
 .small-print {
-  font-size: 0.7rem;
+  font-size: var(--font-size-smallest);
   font-style: italic;
   text-align: center;
   margin: 0;
@@ -204,7 +208,7 @@ footer .container-fluid {
 
 /* Filter-box styles */
  
-.filter-box, .results-panel {
+.filter-box {
  background-color: var(--color-sup-bg);
  border: 2px solid var(--color-brown);
  border-radius: 10px;
@@ -261,7 +265,7 @@ legend {
 .date-fields label {
   margin-bottom: 0;
   font-weight: 400;
-  font-size: 0.9rem;
+  font-size: var(--font-size-small);
   white-space: nowrap;
 }
 
@@ -286,7 +290,7 @@ details .filter-grid {
 
 .note { 
   color: var(--color-text);
-  font-size: 0.9rem; 
+  font-size: var(--font-size-small); 
 }
 
 .results-summary {
@@ -455,6 +459,13 @@ button:disabled:not(.current) {
  padding: 1.25rem;
 }
 
+.status-text {
+  font-size: var(--font-size-smaller);
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--color-dimmed);
+}
+
 /* Publication list styles */
 
 .publication-display-controls {
@@ -471,7 +482,7 @@ button:disabled:not(.current) {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.85rem;
+  font-size: var(--font-size-small);
 }
 
 .publication-sort select {
@@ -493,12 +504,12 @@ button:disabled:not(.current) {
 
 .publication-display-controls button {
   padding: 0.3rem 0.65rem;
-  font-size: 0.85rem;
+  font-size: var(--font-size-small);
 }
 
 #page-indicator {
   padding: 0.3rem 0.65rem;
-  font-size: 0.85rem;
+  font-size: var(--font-size-small);
 }
 
 .publication-id {
@@ -556,7 +567,7 @@ ul#publication-list li{
   float: none;
   width: auto;
   margin-bottom: 0.25rem;
-  font-size: 1rem;
+  font-size: var(--font-size-small);
   font-weight: bold;
 }
 
@@ -603,7 +614,7 @@ ul#publication-list li{
 }
 
 #map-status {
-  font-size: 0.8em;
+  font-size: var(--font-size-smaller);
   font-style: italic;
   line-height: 1.5;
   color: var(--color-dimmed);
@@ -696,7 +707,7 @@ ul#publication-list li{
 }
 
 button#export-timeline-png, button#export-pie-png {
-  font-size: 0.70rem;
+  font-size: var(--font-size-smallest)
   padding: 0.15rem;
 }
 
@@ -729,7 +740,7 @@ button#export-timeline-png, button#export-pie-png {
 
 #top-list-page-indicator {
   padding: 0.3rem 0.65rem;
-  font-size: 0.85rem;
+  font-size: var(--font-size-small);
 }
 
 @media (max-width: 800px) {
