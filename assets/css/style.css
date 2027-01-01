@@ -297,11 +297,17 @@ details .filter-grid {
   display: none; 
 }
 
-.view-buttons { 
-  display: flex; 
-  gap: 0.5rem; 
-  margin: 1.5rem 0 0.75rem; 
-  flex-wrap: wrap; 
+.view-buttons {
+  display: flex;
+  gap: 0;
+  margin: 1.5rem 0 0;
+}
+
+.view-buttons > button {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  border-radius: 5px 5px 0 0;
 }
 
 button {
@@ -428,6 +434,16 @@ button:disabled:not(.current) {
   width: auto;
   height: auto;
   margin: 0;
+}
+
+/* Results panel styles */
+
+.results-panel {
+ margin-top: 0;
+ background-color: var(--color-sup-bg);
+ border: 2px solid var(--color-blue);
+ border-radius: 0 0 10px 10px;
+ padding: 1.25rem;
 }
 
 /* Publication list styles */
