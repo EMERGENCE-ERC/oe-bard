@@ -405,11 +405,23 @@
           status.textContent = 'Select at least one location category to show markers.';
           return;
         }
-        const issues = [];
-        if (result.missing.size) issues.push(`${result.missing.size} location name(s) not found in places.csv`);
-        if (result.invalid.size) issues.push(`${result.invalid.size} location name(s) with invalid or conflicting place data`);
-        const note = issues.length ? ` Not plotted: ${issues.join('; ')}. See the browser console for names.` : '';
-        status.textContent = `${visible.length} mapped location${visible.length === 1 ? '' : 's'}; ${result.mappedPublications.size} matching publication${result.mappedPublications.size === 1 ? '' : 's'} with a mapped location in the selected categories.${note}`;
+const hasAuthorLocation = selectedFields.has('authorLocation');
+const hasAffiliation = selectedFields.has('affiliationLocation');
+
+let explanation = '';
+
+if (hasAuthorLocation && hasAffiliation) {
+  explanation = ' Author locations and affiliations are those mentioned in the colophon or paratext of the publication.';
+} else if (hasAuthorLocation) {
+  explanation = ' Author locations are those mentioned in the colophon or paratext of the publication.';
+} else if (hasAffiliation) {
+  explanation = ' Author affiliations are those mentioned in the colophon or paratext of the publication.';
+}
+
+status.textContent =
+  `${visible.length} mapped location${visible.length === 1 ? '' : 's'}; ` +
+  `${result.mappedPublications.size} matching publication${result.mappedPublications.size === 1 ? '' : 's'} with a mapped location.` +
+  explanation;
         if (result.missing.size) console.warn('Map location names not found in places.csv:', [...result.missing]);
         if (result.invalid.size) console.warn('Map locations with invalid or conflicting place data:', [...result.invalid]);
       } catch (error) {

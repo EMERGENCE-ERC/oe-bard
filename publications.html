@@ -139,33 +139,42 @@
 
 <section id="map-panel" class="results-panel" aria-labelledby="map-heading" hidden>
   <h2 id="map-heading">Map</h2>
-<fieldset class="map-categories">
-  <legend>Show locations for:</legend>
 
-  <label>
-    <input type="checkbox" name="map-category" value="publicationLocation" checked>
-    Place of publication
-  </label>
+  <div class="map-controls">
+    <fieldset class="map-categories">
+      <legend>Show locations for:</legend>
 
-  <label>
-    <input type="checkbox" name="map-category" value="authorLocation" checked>
-    Author location
-  </label>
+      <label>
+        <input type="checkbox" name="map-category" value="publicationLocation" checked>
+        Place of publication
+      </label>
 
-  <label>
-    <input type="checkbox" name="map-category" value="affiliationLocation" checked>
-    Author affiliation
-  </label>
-</fieldset>
+      <label>
+        <input type="checkbox" name="map-category" value="authorLocation" checked>
+        Author location
+      </label>
 
-<p id="map-status" role="status">Open the map to load locations.</p>
-<p id="map-area-status" role="status">Use the map drawing tools to select an area.</p>
+      <label>
+        <input type="checkbox" name="map-category" value="affiliationLocation" checked>
+        Author affiliation
+      </label>
+    </fieldset>
 
-<button type="button" id="apply-map-area" disabled>Use area as filter</button>
+    <div class="map-area-controls">
+      <p id="map-area-status" role="status">
+        Use the map drawing tools to select an area.
+      </p>
 
-<button type="button" id="clear-map-area" disabled>Clear drawn area</button>
-<div id="publication-map"></div>
+      <div class="map-area-buttons">
+        <button type="button" id="apply-map-area" disabled>Use area as filter</button>
+        <button type="button" id="clear-map-area" disabled>Clear drawn area</button>
+      </div>
+    </div>
+  </div>
 
+  <p id="map-status" role="status">Open the map to load locations.</p>
+
+  <div id="publication-map"></div>
 </section>
 
     

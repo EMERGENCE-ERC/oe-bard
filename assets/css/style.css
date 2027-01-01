@@ -554,6 +554,7 @@ ul#publication-list li{
   justify-content: center;
   width: 100%;
   height: 100%;
+  padding: 1px 1px 0 0;
   border: 1px solid #fff;
   border-radius: 50%;
   background: var(--color-blue);
@@ -574,6 +575,52 @@ ul#publication-list li{
 
 .publication-basemap {
   filter: grayscale(70%) saturate(65%);
+}
+
+#map-status {
+  font-size: 0.8em;
+  font-style: italic;
+  line-height: 1.5;
+  color: #555;
+}
+
+/* Arrange map controls side by side. */
+.map-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas: "area categories";
+  gap: 1rem 2rem;
+  align-items: start;
+}
+
+.map-area-controls {
+  grid-area: area;
+}
+
+.map-area-controls p {
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+}
+
+.map-area-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.map-categories {
+  grid-area: categories;
+  margin-bottom: 0;
+}
+
+/* On smaller screens, show the checkboxes first. */
+@media (max-width: 700px) {
+  .map-controls {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "categories"
+      "area";
+  }
 }
 
 /* Publication dashboard style */
