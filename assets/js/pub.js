@@ -166,7 +166,7 @@ function renderPublicationDetails(rows) {
 
     for (const text of noteValues) {
       const value = document.createElement('dd');
-      value.textContent = text;
+      value.innerHTML = text;
       value.style.whiteSpace = 'pre-wrap';
       notes.appendChild(value);
     }
