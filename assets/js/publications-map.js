@@ -237,6 +237,57 @@
           clearDrawing();
         }
       });
+
+      /* Add a button to show the map in fullscreen. */
+      const fullscreenControl = L.control({ position: 'topright' });
+
+      fullscreenControl.onAdd = function () {
+        const container = L.DomUtil.create(
+          'div',
+          'leaflet-bar leaflet-control leaflet-control-fullscreen'
+        );
+        const button = L.DomUtil.create('button', '', container);
+        const mapElement = map.getContainer();
+
+        button.type = 'button';
+        button.setAttribute('aria-pressed', 'false');
+
+        function updateButton() {
+          const isFullscreen = document.fullscreenElement === mapElement;
+          button.textContent = isFullscreen ? 'Exit fullscreen' : 'Fullscreen';
+          button.setAttribute('aria-pressed', String(isFullscreen));
+        }
+
+        if (typeof mapElement.requestFullscreen !== 'function') {
+          button.disabled = true;
+          button.title = 'Fullscreen is not supported by this browser.';
+        }
+
+        L.DomEvent.disableClickPropagation(container);
+
+        L.DomEvent.on(button, 'click', async function () {
+          try {
+            if (document.fullscreenElement === mapElement) {
+              await document.exitFullscreen();
+            } else {
+              await mapElement.requestFullscreen();
+            }
+          } catch (error) {
+            console.error('Could not toggle map fullscreen:', error);
+          }
+        });
+
+        document.addEventListener('fullscreenchange', function () {
+          updateButton();
+          setTimeout(() => map.invalidateSize(), 100);
+        });
+
+        updateButton();
+        return container;
+      };
+
+      fullscreenControl.addTo(map);
+
     }
 
     /* Count matching publications with at least one valid mapped location. */
