@@ -79,31 +79,31 @@
       return chartLibraryPromise;
     }
 
-function showView(view) {
-  const showList = view === 'list';
-  const showMap = view === 'map';
-  const showDashboard = view === 'dashboard';
+    function showView(view) {
+      const showList = view === 'list';
+      const showMap = view === 'map';
+      const showDashboard = view === 'dashboard';
 
-  listPanel.hidden = !showList;
-  mapPanel.hidden = !showMap;
-  dashboardPanel.hidden = !showDashboard;
+      listPanel.hidden = !showList;
+      mapPanel.hidden = !showMap;
+      dashboardPanel.hidden = !showDashboard;
 
-  listButton.classList.toggle('current', showList);
-  mapButton.classList.toggle('current', showMap);
-  dashboardButton.classList.toggle('current', showDashboard);
+      listButton.classList.toggle('current', showList);
+      mapButton.classList.toggle('current', showMap);
+      dashboardButton.classList.toggle('current', showDashboard);
 
-  listButton.setAttribute('aria-pressed', String(showList));
-  mapButton.setAttribute('aria-pressed', String(showMap));
-  dashboardButton.setAttribute('aria-pressed', String(showDashboard));
+      listButton.setAttribute('aria-pressed', String(showList));
+      mapButton.setAttribute('aria-pressed', String(showMap));
+      dashboardButton.setAttribute('aria-pressed', String(showDashboard));
 
-  if (showDashboard) {
-    if (timelineDirty) renderTimeline();
-    if (pieDirty) renderPie();
-  } else {
-    timelineVersion++;
-    pieVersion++;
-  }
-}
+      if (showDashboard) {
+        if (timelineDirty) renderTimeline();
+        if (pieDirty) renderPie();
+      } else {
+        timelineVersion++;
+        pieVersion++;
+      }
+    }
 
     /* Assign one sex-or-gender category using every linked individual. */
     function sexOrGenderForPublication(rows, individualsById, issues) {
@@ -247,13 +247,15 @@ function showView(view) {
       return { labels, series, withoutYear, outsideRange, issues };
     }
 
-    /* Rank categories and group those beyond the first seven when needed. */
+    /* Omit zero-total categories, then rank and group them when needed. */
     function prepareSeries(series, bySplit) {
       if (!bySplit) return { chartSeries: series, tableSeries: series, grouped: false };
       const ranked = series.map(item => ({
         ...item,
         total: item.values.reduce((sum, value) => sum + value, 0)
-      })).sort((a, b) => b.total - a.total || a.label.localeCompare(b.label));
+      }))
+        .filter(item => item.total > 0)
+        .sort((a, b) => b.total - a.total || a.label.localeCompare(b.label));
       if (ranked.length <= 8) {
         return { chartSeries: ranked, tableSeries: ranked, grouped: false };
       }
@@ -341,6 +343,18 @@ function showView(view) {
         }
         const bySplit = split.value !== 'none';
         const { chartSeries, tableSeries, grouped } = prepareSeries(series, bySplit);
+
+        /* A split timeline may have no categories with plottable counts. */
+        if (chartSeries.length === 0) {
+          if (chart) chart.destroy();
+          chart = null;
+          chartContainer.hidden = true;
+          table.hidden = true;
+          status.textContent = `No category counts are available to plot for the selected date range.${omitted}${issueMessage(issues)}`;
+          timelineDirty = false;
+          return;
+        }
+
         renderTimelineTable(labels, tableSeries);
         table.hidden = false;
         chartContainer.hidden = false;
@@ -485,9 +499,9 @@ function showView(view) {
         pieTable.hidden = false;
         const explanation = category === 'sexOrGender'
           ? ' Each publication has one category based on all linked individuals. Percentages are shares of matching publications.'
-           : category === 'format'
-           ? ' Each publication has one category based on all linked individuals. Percentages are shares of matching publications.'
-             : ' Percentages are shares of category counts, not unique publications; a publication can contribute to more than one category.';
+          : category === 'format'
+            ? ' Each publication has one category based on all linked individuals. Percentages are shares of matching publications.'
+            : ' Percentages are shares of category counts, not unique publications; a publication can contribute to more than one category.';
         const groupingExplanation = grouped
           ? ' Rest sums the remaining categories. The table also shows those categories individually; Rest is a subtotal.'
           : '';
@@ -698,9 +712,9 @@ function showView(view) {
       }
     }
 
-listButton.addEventListener('click', () => showView('list'));
-mapButton.addEventListener('click', () => showView('map'));
-dashboardButton.addEventListener('click', () => showView('dashboard'));
+    listButton.addEventListener('click', () => showView('list'));
+    mapButton.addEventListener('click', () => showView('map'));
+    dashboardButton.addEventListener('click', () => showView('dashboard'));
     interval.addEventListener('change', () => {
       timelineDirty = true;
       if (!dashboardPanel.hidden) renderTimeline();
