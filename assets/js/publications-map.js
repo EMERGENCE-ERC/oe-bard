@@ -338,7 +338,7 @@ async function scrollToActiveFilters() {
     }
   }
 
-  const ribbon = document.getElementById('filter-ribbon');
+  const ribbon = document.getElementById('apply-filters');
   if (!ribbon) return;
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
