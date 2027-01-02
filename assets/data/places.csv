@@ -1,4 +1,11 @@
 ﻿Name,"Geonames URI","Country code","[Located] Geometry"
+"Saint Petersburg",https://www.geonames.org/498817,RU,"{""type"": ""Point"", ""coordinates"": [30.31413, 59.93863]}"
+Edinburgh,https://www.geonames.org/2650225,GB,"{""type"": ""Point"", ""coordinates"": [-3.19648, 55.95206]}"
+"Baltimore, MD",https://www.geonames.org/4347778,US,"{""type"": ""Point"", ""coordinates"": [-76.61219, 39.29038]}"
+Köln,https://www.geonames.org/2886242,DE,"{""type"": ""Point"", ""coordinates"": [6.9499998100000004, 50.93333054000001]}"
+Kassel,https://www.geonames.org/2892518,DE,"{""type"": ""Point"", ""coordinates"": [9.5, 51.31667]}"
+"Kaliningrad [Königsberg in Preussen]",https://www.geonames.org/554234,RU,"{""type"": ""Point"", ""coordinates"": [20.51095, 54.706489999999995]}"
+"Sankt Gallen",https://www.geonames.org/2658822,CH,"{""type"": ""Point"", ""coordinates"": [9.37477, 47.42391]}"
 "Williamstown, MA",https://www.geonames.org/4955786,US,"{""type"": ""Point"", ""coordinates"": [-73.20372, 42.71202]}"
 "West Lafayette, IN",https://www.geonames.org/4928096,US,"{""type"": ""Point"", ""coordinates"": [-86.90807, 40.42587]}"
 "Washington, DC",https://www.geonames.org/4140963,US,"{""type"": ""Point"", ""coordinates"": [-77.03637, 38.89511]}"
@@ -55,8 +62,6 @@
 "Bloomington, IN",https://www.geonames.org/4254679,US,"{""type"": ""Point"", ""coordinates"": [-86.52639, 39.16533]}"
 "Berkeley, CA",https://www.geonames.org/5327684,US,"{""type"": ""Point"", ""coordinates"": [-122.27275, 37.87159]}"
 "Belmont, CA",https://www.geonames.org/5327455,US,"{""type"": ""Point"", ""coordinates"": [-122.27579999999999, 37.52021]}"
-"Baltimore, MD",https://www.geonames.org/4347778,US,"{""type"": ""Point"", ""coordinates"": [-76.61219, 39.29038]}"
-"Baltimore, MD",https://www.geonames.org/4347778,US,"{""type"": ""Point"", ""coordinates"": [-82.60072327, 39.84534073]}"
 "Aurora, NY",https://www.geonames.org/5107528,US,"{""type"": ""Point"", ""coordinates"": [-76.70245, 42.75396]}"
 "Ann Arbor, MI",https://www.geonames.org/4984247,US,"{""type"": ""Point"", ""coordinates"": [-83.74088, 42.27756]}"
 "Ames, IA",https://www.geonames.org/4846834,US,"{""type"": ""Point"", ""coordinates"": [-93.61994, 42.03471]}"
@@ -66,8 +71,6 @@
 "Naumburg, Saale",https://www.geonames.org/2866906,DE,"{""type"": ""Point"", ""coordinates"": [11.80979, 51.14986999999999]}"
 "Merano [Meran]",https://www.geonames.org/3173577,IT,"{""type"": ""Point"", ""coordinates"": [11.15953, 46.66817]}"
 "Kołobrzeg [Colberg, Kolberg]",https://www.geonames.org/3095795,PL,"{""type"": ""Point"", ""coordinates"": [15.58342, 54.175650000000005]}"
-"Kaliningrad [Königsberg in Preussen]",https://www.geonames.org/554234,RU,"{""type"": ""Point"", ""coordinates"": [20.51095, 54.706489999999995]}"
-"Kaliningrad [Königsberg in Preussen]",https://www.geonames.org/554234,RU,
 "Halle, Saale",https://www.geonames.org/2911522,DE,"{""type"": ""Point"", ""coordinates"": [11.979470000000001, 51.48158]}"
 "Elbląg [Elbing]",https://www.geonames.org/3099759,PL,"{""type"": ""Point"", ""coordinates"": [19.40884, 54.1522]}"
 "Chernivtsi [Czernowitz]",https://www.geonames.org/710719,UA,"{""type"": ""Point"", ""coordinates"": [25.932409999999997, 48.29045000000001]}"
@@ -193,8 +196,6 @@ Strauch,https://www.geonames.org/2826094,DE,"{""type"": ""Point"", ""coordinates
 Zofingen,https://www.geonames.org/2657915,CH,"{""type"": ""Point"", ""coordinates"": [7.94586, 47.28779000000001]}"
 Dresden,https://www.geonames.org/2935022,DE,"{""type"": ""Point"", ""coordinates"": [13.73832, 51.05089000000001]}"
 Durham,https://www.geonames.org/2650628,GB,"{""type"": ""Point"", ""coordinates"": [-1.57566, 54.77676]}"
-Edinburgh,https://www.geonames.org/2650225,GB,"{""type"": ""Point"", ""coordinates"": [-3.19648, 55.95206]}"
-Edinburgh,https://www.geonames.org/2650225,GB,
 Beaulieu,https://www.geonames.org/2656079,GB,"{""type"": ""Point"", ""coordinates"": [-1.44123, 50.82006]}"
 Ely,https://www.geonames.org/2650023,GB,"{""type"": ""Point"", ""coordinates"": [0.26196, 52.39964]}"
 Épinal,https://www.geonames.org/3020035,FR,"{""type"": ""Point"", ""coordinates"": [6.45304, 48.18324]}"
@@ -206,9 +207,6 @@ Lichfield,https://www.geonames.org/2644531,GB,"{""type"": ""Point"", ""coordinat
 Lincoln,https://www.geonames.org/2644487,GB,"{""type"": ""Point"", ""coordinates"": [-0.53792, 53.22683]}"
 Aachen,https://www.geonames.org/3247449,DE,"{""type"": ""Point"", ""coordinates"": [6.08342, 50.77664]}"
 Dublin,https://www.geonames.org/2964574,IE,"{""type"": ""Point"", ""coordinates"": [-6.248889999999999, 53.33306]}"
-Kassel,https://www.geonames.org/2892518,DE,"{""type"": ""Point"", ""coordinates"": [9.5, 51.31667]}"
-Kassel,https://www.geonames.org/2892518,DE,
-Kassel,https://www.geonames.org/2892518,DE,
 Storrington,https://www.geonames.org/2636786,GB,"{""type"": ""Point"", ""coordinates"": [-0.45473, 50.91765]}"
 Slindon,https://www.geonames.org/2637636,GB,"{""type"": ""Point"", ""coordinates"": [-0.63292, 50.86627]}"
 Cologny,https://www.geonames.org/6691492,CH,"{""type"": ""Point"", ""coordinates"": [6.180409999999999, 46.21672]}"
@@ -231,8 +229,6 @@ Spangenberg,https://www.geonames.org/2830829,DE,"{""type"": ""Point"", ""coordin
 Glasgow,https://www.geonames.org/2648579,GB,"{""type"": ""Point"", ""coordinates"": [-4.25763, 55.86515]}"
 Oslo,https://www.geonames.org/3143244,NO,"{""type"": ""Point"", ""coordinates"": [10.74609, 59.91273]}"
 Sondershausen,https://www.geonames.org/2831276,DE,"{""type"": ""Point"", ""coordinates"": [10.87011, 51.36973]}"
-"Saint Petersburg",https://www.geonames.org/498817,RU,"{""type"": ""Point"", ""coordinates"": [30.31413, 59.93863]}"
-"Saint Petersburg",https://www.geonames.org/498817,RU,
 Taunton,https://www.geonames.org/2636177,GB,"{""type"": ""Point"", ""coordinates"": [-3.10293, 51.01494]}"
 Arras,https://www.geonames.org/3036784,FR,"{""type"": ""Point"", ""coordinates"": [2.78186, 50.29301]}"
 Boulogne-sur-Mer,https://www.geonames.org/3031133,FR,"{""type"": ""Point"", ""coordinates"": [1.61373, 50.724849999999996]}"
@@ -257,8 +253,6 @@ Münster,https://www.geonames.org/2867543,DE,"{""type"": ""Point"", ""coordinate
 Werden,https://www.geonames.org/2810961,DE,"{""type"": ""Point"", ""coordinates"": [7.00307, 51.38829]}"
 Angers,https://www.geonames.org/3037656,FR,"{""type"": ""Point"", ""coordinates"": [-0.55202, 47.47156]}"
 Fulda,https://www.geonames.org/2923822,DE,"{""type"": ""Point"", ""coordinates"": [9.67518, 50.55162000000001]}"
-"Sankt Gallen",https://www.geonames.org/2658822,CH,"{""type"": ""Point"", ""coordinates"": [9.37477, 47.42391]}"
-"Sankt Gallen",https://www.geonames.org/2658822,CH,
 "Vatican City",https://www.geonames.org/6691831,VA,"{""type"": ""Point"", ""coordinates"": [12.45414, 41.90268]}"
 Bern,https://www.geonames.org/2661552,CH,"{""type"": ""Point"", ""coordinates"": [7.44744, 46.94809]}"
 Brussels,https://www.geonames.org/2800866,BE,"{""type"": ""Point"", ""coordinates"": [4.34878, 50.85045]}"
@@ -371,8 +365,6 @@ Haarlem,https://www.geonames.org/2755003,NL,"{""type"": ""Point"", ""coordinates
 Munich,https://www.geonames.org/2867714,DE,"{""type"": ""Point"", ""coordinates"": [11.57549, 48.13743]}"
 Paris,https://www.geonames.org/2988507,FR,"{""type"": ""Point"", ""coordinates"": [2.34879994, 48.85340881]}"
 Utrecht,https://www.geonames.org/2745912,NL,"{""type"": ""Point"", ""coordinates"": [5.12222004, 52.09083176]}"
-Köln,https://www.geonames.org/2886242,DE,"{""type"": ""Point"", ""coordinates"": [6.9499998100000004, 50.93333054000001]}"
-Köln,https://www.geonames.org/2886242,DE,
 London,https://www.geonames.org/2643743,GB,"{""type"": ""Point"", ""coordinates"": [-0.12574001, 51.50852966]}"
 Leuven,https://www.geonames.org/2792482,BE,"{""type"": ""Point"", ""coordinates"": [4.70093, 50.87958999999999]}"
 Nowawes,https://www.geonames.org/12076713,DE,"{""type"": ""Point"", ""coordinates"": [13.0899, 52.3965]}"
