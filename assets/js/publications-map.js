@@ -399,9 +399,11 @@ if (category.field === 'affiliationLocation') {
       for (const category of categories) {
         const line = document.createElement('div');
         const hidden = selectedFields.has(category.field) ? '' : ' (hidden)';
-        line.textContent = category.field === 'affiliationLocation'
-          ? `${category.label}:${hidden}`
-          : `${category.label}: ${group.counts.get(category.field).size}${hidden}`;
+        const count = group.counts.get(category.field).size;
+
+        line.textContent = category.field === 'affiliationLocation' && count > 0
+         ? `${category.label}:${hidden}`
+        : `${category.label}: ${count}${hidden}`;
         content.appendChild(line);
         if (category.field === 'affiliationLocation' && group.affiliationNames.size) {
   const list = document.createElement('ul');
