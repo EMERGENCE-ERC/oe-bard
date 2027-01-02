@@ -356,12 +356,30 @@
             if (!groups.has(name)) {
               groups.set(name, {
                 place,
-                counts: new Map(categories.map(item => [item.field, new Set()])),
-                selectedPublications: new Set()
+counts: new Map(categories.map(item => [item.field, new Set()])),
+affiliationNames: new Map(),
+selectedPublications: new Set()
               });
             }
             const group = groups.get(name);
             group.counts.get(category.field).add(id);
+
+/* Count each publication once for each affiliation name at this location. */
+if (category.field === 'affiliationLocation') {
+  for (const row of rows) {
+    const location = (row.affiliationLocation || '').trim();
+    const affiliation = (row.affiliationName || '').trim();
+
+    if (location !== name || !affiliation) continue;
+
+    if (!group.affiliationNames.has(affiliation)) {
+      group.affiliationNames.set(affiliation, new Set());
+    }
+
+    group.affiliationNames.get(affiliation).add(id);
+  }
+}
+
             if (selectedFields.has(category.field)) {
               group.selectedPublications.add(id);
               mappedPublications.add(id);
@@ -383,6 +401,21 @@
         const hidden = selectedFields.has(category.field) ? '' : ' (hidden)';
         line.textContent = `${category.label}: ${group.counts.get(category.field).size}${hidden}`;
         content.appendChild(line);
+        if (category.field === 'affiliationLocation' && group.affiliationNames.size) {
+  const list = document.createElement('ul');
+  list.className = 'map-affiliations';
+
+  const affiliations = [...group.affiliationNames.entries()]
+    .sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0]));
+
+  for (const [name, publications] of affiliations) {
+    const item = document.createElement('li');
+    item.textContent = `${name}: ${publications.size}`;
+    list.appendChild(item);
+  }
+
+  content.appendChild(list);
+}
       }
 
       const filterButton = document.createElement('button');

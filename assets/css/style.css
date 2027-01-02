@@ -547,6 +547,17 @@ ul#publication-list li {
 }
 
 /* Publication map */
+
+#publication-map .map-affiliations {
+  margin: 0.25rem 0 0.5rem;
+  padding-left: 1.5rem;
+}
+
+#publication-map .map-filter-button {
+  background-color: var(--color-blue);
+  color: #fff;
+}
+
 .map-controls {
   display: grid;
   grid-template-columns: 1fr 1fr;
