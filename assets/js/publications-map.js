@@ -217,6 +217,7 @@
           window.ExplorerFilters.setArea(names, fields);
           areaStatus.textContent =
             `Area filter applied using ${names.length} valid location name${names.length === 1 ? '' : 's'}.`;
+          scrollToActiveFilters();
         } catch (error) {
           console.error('Could not prepare the area filter:', error);
           areaStatus.textContent = 'The area filter could not be prepared.';
@@ -326,6 +327,29 @@
       }
     }
 
+/* Show the active filters after applying a map filter. */
+async function scrollToActiveFilters() {
+  if (document.fullscreenElement === container) {
+    try {
+      await document.exitFullscreen();
+    } catch (error) {
+      console.error('Could not exit map fullscreen:', error);
+      return;
+    }
+  }
+
+  const ribbon = document.getElementById('filter-ribbon');
+  if (!ribbon) return;
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  ribbon.scrollIntoView({
+    behavior: reduceMotion ? 'auto' : 'smooth',
+    block: 'start'
+  });
+}
+
+
     function selectedCategories() {
       const selected = new Set(
         Array.from(categoryControls).filter(control => control.checked).map(control => control.value)
@@ -433,6 +457,7 @@ if (category.field === 'affiliationLocation') {
           return;
         }
         window.ExplorerFilters.setLocation(group.place.name, [...selectedFields]);
+        scrollToActiveFilters();
       });
       content.appendChild(filterButton);
       return content;
