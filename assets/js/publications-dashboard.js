@@ -383,7 +383,7 @@ function showView(view) {
         const explanation = split.value === 'language'
           ? ' A publication with multiple languages is counted once in each displayed language.'
           : split.value === 'format'
-            ? ' A publication with multiple formats is counted once in each displayed format.'
+            ? ' Each publication is assigned one format.'
             : split.value === 'sexOrGender'
               ? ' Each publication is assigned one category based on all linked individuals.'
               : '';
@@ -485,7 +485,9 @@ function showView(view) {
         pieTable.hidden = false;
         const explanation = category === 'sexOrGender'
           ? ' Each publication has one category based on all linked individuals. Percentages are shares of matching publications.'
-          : ' Percentages are shares of category counts, not unique publications; a publication can contribute to more than one category.';
+           : category === 'format'
+           ? ' Each publication has one category based on all linked individuals. Percentages are shares of matching publications.'
+             : ' Percentages are shares of category counts, not unique publications; a publication can contribute to more than one category.';
         const groupingExplanation = grouped
           ? ' Rest sums the remaining categories. The table also shows those categories individually; Rest is a subtotal.'
           : '';
